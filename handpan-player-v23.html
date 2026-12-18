@@ -16,7 +16,7 @@ main{max-width:1180px;margin:0 auto;padding:12px 24px}
 h1{font-size:1.3rem;margin:0 0 2px}
 .sub{color:var(--mut);font-size:.84rem;margin:0 0 10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:10px}
-.controls{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center; margin-bottom: 1rem;}
+.controls{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center; margin-bottom: 1rem; margin-top: 1rem !important;}
 button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:10px;padding:7px 13px;cursor:pointer}
 button.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600;min-width:96px}
 label{font-size:.85rem;color:var(--mut);display:flex;gap:6px;align-items:center}
@@ -230,7 +230,7 @@ code{background:var(--bg);padding:1px 4px;border-radius:4px}
   <label>Note length <select id="dur"><option value=".5">½ (eighth)</option><option value="1" selected>1 (quarter)</option><option value="1.5">1½</option><option value="2">2 (half)</option><option value="3">3</option><option value="4">4 (whole)</option></select></label>
   <button id="rest">+ Rest</button>
   <label>Tempo <input type="range" id="edTempo" min="40" max="140" value="70"> <span id="edTempoValue">70 BPM</span></label>
-  <label><input type="checkbox" id="edFullStaff" checked> Show 8va bassa &amp; R/L hand staff (all edited notes)</label>
+  <label><input type="checkbox" id="edFullStaff" checked> Show Treble Clef 8va Bassa &amp; R/L hand staff (all edited notes)</label>
   <label><input type="checkbox" id="edStaffColors"> Colors</label>
  </div>
  <div class="record-tools">
