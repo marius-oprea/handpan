@@ -1258,7 +1258,7 @@ function renderEditorStaff(txt){
  const rowH=248;
  const edPPB=60;
  const w=Math.ceil(startX+rowBeats*edPPB+36);
- const totalH=numRows*rowH+16;
+ const totalH=numRows*rowH+30;
  editorStaff.setAttribute('viewBox','0 0 '+w+' '+totalH);
  editorStaff.setAttribute('width',String(w));
  editorStaff.setAttribute('height',String(totalH));
@@ -1268,13 +1268,13 @@ function renderEditorStaff(txt){
  const effectiveBpm=parsed.bpm||bpm;
 
  for(let r=0;r<numRows;r++){
-  const oy=r*rowH+18;
+  const oy=r*rowH+32;
   const rStart=r*rowBeats;
   const rEnd=rStart+rowBeats;
   const measuresInRow=Math.min(measuresPerRow,totalMeasures-r*measuresPerRow);
 
   if(r===0){
-   mkEl('text',{x:80,y:oy-4,class:'tempo-mark'},editorStaff).textContent=tempoMarkingText(effectiveBpm);
+   mkEl('text',{x:80,y:oy-14,class:'tempo-mark'},editorStaff).textContent=tempoMarkingText(effectiveBpm);
   }
   [20,30,40,50,60].forEach(dy=>mkEl('line',{x1:6,x2:startX+measuresInRow*barLen*edPPB-16,y1:oy+dy,y2:oy+dy,class:'stf'},editorStaff));
   mkEl('path',{d:`M18 ${oy+76} C18 ${oy+83} 27 ${oy+83} 26 ${oy+74} L29 ${oy+18} C30 ${oy+6} 40 ${oy+4} 38 ${oy+14} C36 ${oy+26} 20 ${oy+33} 20 ${oy+46} C20 ${oy+59} 38 ${oy+59} 38 ${oy+47} C38 ${oy+37} 26 ${oy+37} 25 ${oy+46} C24 ${oy+52} 31 ${oy+55} 33 ${oy+49}`,class:'clef'},editorStaff);
@@ -1292,7 +1292,7 @@ function renderEditorStaff(txt){
    const mIdx=r*measuresPerRow+m;
    const label=barMarkByIndex.get(mIdx)||String(mIdx+1);
    mkEl('line',{x1:bx,x2:bx,y1:oy+20,y2:oy+60,class:'stf'},editorStaff);
-   mkEl('text',{x:bx+4,y:oy+11,class:'bar-num'},editorStaff).textContent=label;
+   mkEl('text',{x:bx-10,y:oy+2,class:'bar-num'},editorStaff).textContent=label;
   }
   const endBarX=startX+measuresInRow*barLen*edPPB-16;
   const isFinalRow=(r===numRows-1);
