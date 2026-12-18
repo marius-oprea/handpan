@@ -216,6 +216,7 @@ code{background:var(--bg);padding:1px 4px;border-radius:4px}
   <summary>Note &amp; lyric chips</summary>
   <div class="sec-body">
     <div class="sheet" id="sheet"></div>
+    <p class="note">Traditional melodies in simple arrangements adapted for D Kurd. “Carol of the Bells” uses <code>Bb3</code> where the original melody calls for <code>B</code>.</p>
   </div>
 </details>
 
@@ -759,6 +760,21 @@ function loadSong(k){stop();document.querySelectorAll('.blk').forEach(b=>b.remov
 $('song').onchange=e=>loadSong(e.target.value);
 const LS='handpanSongs',TITLES={haenschen:'Hänschen klein',bruder:'Bruder Jakob'};
 const LIB={
+jingle_bells_short: `title: Gingle Bells (Short)
+time: 3/4
+tempo: 60
+
+[1] E4 E4 E4 |
+[2] r E4 E4 |
+[3] E4 r E4 |
+[4] G4 C4 D4 |
+[5] E4 r:2 |
+[6] F4 F4 F4 |
+[7] F4 F4 E4 |
+[8] E4 E4 E4 |
+[9] D4 D4 E4 |
+[10] D4 r G4 |
+`,
 jingle_bells:`title: Gingle Bells
 time: 3/4
 tempo: 140
