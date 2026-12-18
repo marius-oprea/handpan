@@ -84,9 +84,8 @@ button.active-mode:disabled{opacity:1;cursor:default;border-style:solid}
 .ph{stroke:var(--acc);stroke-width:2.6;opacity:.92;filter:drop-shadow(0 0 6px var(--acc))}
 .hd{stroke:var(--fg);stroke-width:1.5}
 .open{fill:var(--card)}
-.tabl .oct{font-size:7px}
-.tabl .acc{font-size:8.5px}
-.tabl{font:700 11px system-ui;text-anchor:middle;dominant-baseline:central;fill:#1d1b19}
+.tabl .oct,.tabl .acc{font-size:inherit}
+.tabl{font:700 15px system-ui;text-anchor:middle;dominant-baseline:central;fill:#1d1b19}
 .lyr{font:12px system-ui;text-anchor:middle}
 #score .n.done{opacity:.82;filter:drop-shadow(0 0 6px var(--glow-hi))}
 #score .n.done .hd:not(.open){fill:var(--glow-done)!important;stroke:var(--acc)!important;stroke-width:2.2}
@@ -232,6 +231,7 @@ code{background:var(--bg);padding:1px 4px;border-radius:4px}
   <button id="rest">+ Rest</button>
   <label>Tempo <input type="range" id="edTempo" min="40" max="140" value="70"> <span id="edTempoValue">70 BPM</span></label>
   <label><input type="checkbox" id="edFullStaff" checked> Show 8va bassa &amp; R/L hand staff (all edited notes)</label>
+  <label><input type="checkbox" id="edStaffColors"> Colors</label>
  </div>
  <div class="record-tools">
   <button id="recordScore" class="main hidden">● Record</button>
@@ -288,7 +288,7 @@ let EV=[],PLAY_EV=[],END=0,COUNT=4,BAR=4,TS=[4,4],cur='haenschen';const PPB=60,H
 
 const $=id=>document.getElementById(id);
 const lanes=$('lanes'),pan=$('pan'),monoPads=$('monoPads'),handStaff=$('handStaff'),numNotes=$('numNotes'),staffColors=$('staffColors'),pageStaffMode=$('pageStaffMode'),showNextPad=$('showNextPad'),clefSel=$('clef'),tuningSel=$('tuning');
-const edFullStaff=$('edFullStaff'),edStaffWrap=$('edStaffWrap'),editorStaff=$('editorStaff'),editorBox=$('editorBox');
+const edFullStaff=$('edFullStaff'),edStaffColors=$('edStaffColors'),edStaffWrap=$('edStaffWrap'),editorStaff=$('editorStaff'),editorBox=$('editorBox');
 const micRecordMode=$('micRecordMode'),recordBtn=$('recordScore'),stopRecordBtn=$('stopRecord');
 const recordStatus=$('recordStatus'),recordMeter=$('recordMeter'),recordMeterFill=$('recordMeterFill');
 const RECORD_LIMIT_MS=10*60*1000;
@@ -319,13 +319,15 @@ function styleTabText(el,i,colored){
  if(!colored){st.fill=st.stroke=st.strokeWidth=st.paintOrder='';return}
  const c=textOn(i);st.fill=c;st.stroke=c==='#fff'?'#1d1b19':'#fff';st.strokeWidth='2.4px';st.paintOrder='stroke';st.strokeLinejoin='round';
 }
-function setNoteText(el,i){
+function setNoteText(el,i,asNumbers){
  el.textContent='';
- if(numNotes.checked){el.textContent=String(i);return}
+ if(asNumbers===undefined)asNumbers=numNotes.checked;
+ if(asNumbers){el.textContent=String(i);return}
  const m=NOTES[i].id.match(/^([A-G])(b?)(\d)$/);
- mkEl('tspan',m[2]?{style:'font-size:10px'}:{},el).textContent=m[1];
- if(m[2])mkEl('tspan',{class:'acc',dy:-1},el).textContent='♭';
- mkEl('tspan',{class:'oct',dy:m[2]?4:3},el).textContent=m[3];
+ const fs=m[2]?{style:'font-size:13px'}:{};
+ mkEl('tspan',fs,el).textContent=m[1];
+ if(m[2])mkEl('tspan',{class:'acc',style:'font-size:13px'},el).textContent='♭';
+ mkEl('tspan',Object.assign({class:'oct'},fs),el).textContent=m[3];
 }
 const sheetNoteLabel=i=>numNotes.checked?String(i):NOTES[i].id.replace('b','♭');
 let ac=null;
@@ -644,7 +646,7 @@ function syncDisplayOptions(){
  const is8vb=clefSel.value==='8vb';
  const useColors=staffColors.checked;
  score.classList.toggle('mono-colors',!useColors);
- editorStaff.classList.toggle('mono-colors',!useColors);
+ editorStaff.classList.toggle('mono-colors',!edStaffColors.checked);
  octave8Label.classList.toggle('hidden',!is8vb);
  handStaffGroup.classList.toggle('hidden',!showHand);
  $('numNotesLabel').classList.toggle('hidden',!showHand);
@@ -679,6 +681,7 @@ function syncDisplayOptions(){
 handStaff.onchange=syncDisplayOptions;
 numNotes.onchange=syncDisplayOptions;
 staffColors.onchange=syncDisplayOptions;
+edStaffColors.onchange=syncDisplayOptions;
 pageStaffMode.onchange=()=>render();
 showNextPad.onchange=syncDisplayOptions;
 clefSel.onchange=()=>buildScore();
@@ -1072,7 +1075,7 @@ tempo: 82
 my_bonnie_simple:`title: Bonnie wave (3/4)
 time: 3/4
 tempo: 82
-[1] C4:0.5=My G4:1=bon A4:0.5=nie G4:0.5=lies E4:0.5=o | [2] F4:1=ver E4:0.5=the D4:1=o C4:0.5=cean | [3] D4:1=my E4:0.5=bon D4:1=nie C4:0.5=lies A3:0.5=o | [4] G4:3=ver`,
+[1] C4:0.5=My G4:1=bon A4:0.5=nie G4:0.5=lies E4:0.5=o | [2] F4:1=ver E:0.5=the D4:1=o C4:0.5=cean | [3] D4:1=my E4:0.5=bon D4:1=nie C4:0.5=lies A3:0.5=o | [4] G4:3=ver`,
 red_river_simple:`title: Valley glide (4/4)
 time: 4/4
 tempo: 80
@@ -1235,6 +1238,7 @@ function parse(txt,opts={}){
 
 function renderEditorStaff(txt){
  edStaffWrap.classList.toggle('hidden',!edFullStaff.checked);
+ editorStaff.classList.toggle('mono-colors',!edStaffColors.checked);
  if(!edFullStaff.checked)return;
  while(editorStaff.firstChild)editorStaff.removeChild(editorStaff.firstChild);
  let parsed;
@@ -1278,7 +1282,7 @@ function renderEditorStaff(txt){
  editorStaff.setAttribute('height',String(totalH));
  editorStaff.setAttribute('style','width:100%;height:auto;max-width:none');
 
- const useColors=staffColors.checked;
+ const useColors=edStaffColors.checked;
  const effectiveBpm=parsed.bpm||bpm;
 
  for(let r=0;r<numRows;r++){
@@ -1338,7 +1342,7 @@ function renderEditorStaff(txt){
    const ty=oy+(e.h==='R'?150:185);
    mkEl('circle',{cx:x,cy:ty,r:15,class:'hd hand-circle',style:`fill:${useColors?c:'var(--card)'}`},g);
    const tl=mkEl('text',{x,y:ty,class:'tabl'},g);
-   setNoteText(tl,e.n);styleTabText(tl,e.n,useColors);
+   setNoteText(tl,e.n,editorNumberMode);styleTabText(tl,e.n,useColors);
    if(e.l){const lt=mkEl('text',{x,y:oy+224,class:'ink lyr'},g);lt.textContent=e.l}
   });
  }
