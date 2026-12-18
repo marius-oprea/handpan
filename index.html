@@ -77,7 +77,9 @@ button.active-mode:disabled{opacity:1;cursor:default;border-style:solid}
 .ph{stroke:var(--acc);stroke-width:2;opacity:.8}
 .hd{stroke:var(--fg);stroke-width:1.5}
 .open{fill:var(--card)}
-.tabl{font:700 12px system-ui;text-anchor:middle;dominant-baseline:central;fill:#1d1b19}
+.tabl .oct{font-size:7px}
+.tabl .acc{font-size:8.5px}
+.tabl{font:700 11px system-ui;text-anchor:middle;dominant-baseline:central;fill:#1d1b19}
 .lyr{font:12px system-ui;text-anchor:middle}
 #score .n.done{opacity:.3}
 #score .n.on .hd{stroke:var(--acc);stroke-width:3.5}
@@ -211,9 +213,9 @@ code{background:var(--bg);padding:1px 4px;border-radius:4px}
 
 <script>
 const NOTES=[
- {id:'D3',lab:'Ding',f:146.83},{id:'A3',lab:'A',f:220},{id:'Bb3',lab:'B♭',f:233.08},
- {id:'C4',lab:'C',f:261.63},{id:'D4',lab:'D',f:293.66},{id:'E4',lab:'E',f:329.63},
- {id:'F4',lab:'F',f:349.23},{id:'G4',lab:'G',f:392},{id:'A4',lab:'A',f:440}];
+ {id:'D3',lab:'D3',f:146.83},{id:'A3',lab:'A3',f:220},{id:'Bb3',lab:'B♭3',f:233.08},
+ {id:'C4',lab:'C4',f:261.63},{id:'D4',lab:'D4',f:293.66},{id:'E4',lab:'E4',f:329.63},
+ {id:'F4',lab:'F4',f:349.23},{id:'G4',lab:'G4',f:392},{id:'A4',lab:'A4',f:440}];
 const IDX=Object.fromEntries(NOTES.map((n,i)=>[n.id,i]));
 const col=i=>`hsl(${i*38+10} 62% 60%)`;
 // [note, beats, syllable]
@@ -236,6 +238,25 @@ const RECORD_LIMIT_MS=10*60*1000;
 let scoreRecording=false,recordStart=0,recordRaf=0,recordPollAt=0,recordActive=null,recordLastEnd=null,recordTokens=[],recordInsertStart=0,recordInsertEnd=0,recordTitle='My handpan recording';
 const edTempo=$('edTempo'),edTempoValue=$('edTempoValue');
 const noteLabel=i=>numNotes.checked?String(i):NOTES[i].lab;
+function textOn(i){
+ const h=((i*38+10)%360)/360,a=.62*.4;
+ const f=n=>{const k=(n+h*12)%12;const v=.6-a*Math.max(-1,Math.min(k-3,9-k,1));return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};
+ const L=.2126*f(0)+.7152*f(8)+.0722*f(4);
+ return 1.05/(L+.05)>(L+.05)/.0616?'#fff':'#1d1b19';
+}
+function styleTabText(el,i,colored){
+ const st=el.style;
+ if(!colored){st.fill=st.stroke=st.strokeWidth=st.paintOrder='';return}
+ const c=textOn(i);st.fill=c;st.stroke=c==='#fff'?'#1d1b19':'#fff';st.strokeWidth='2.4px';st.paintOrder='stroke';st.strokeLinejoin='round';
+}
+function setNoteText(el,i){
+ el.textContent='';
+ if(numNotes.checked){el.textContent=String(i);return}
+ const m=NOTES[i].id.match(/^([A-G])(b?)(\d)$/);
+ mkEl('tspan',m[2]?{style:'font-size:10px'}:{},el).textContent=m[1];
+ if(m[2])mkEl('tspan',{class:'acc',dy:-1},el).textContent='♭';
+ mkEl('tspan',{class:'oct',dy:m[2]?4:3},el).textContent=m[3];
+}
 const sheetNoteLabel=i=>numNotes.checked?String(i):NOTES[i].id.replace('b','♭');
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac}
@@ -438,7 +459,7 @@ function syncDisplayOptions(){
  octave8Label.classList.toggle('hidden',!is8vb);
  handStaffGroup.classList.toggle('hidden',!showHand);
  $('numNotesLabel').classList.toggle('hidden',!showHand);
- const h=showHand?200:110;
+ const h=showHand?214:110;
  score.setAttribute('viewBox','0 0 '+SW+' '+h);
  cpRect.setAttribute('height',String(h));
  phLine.setAttribute('y2',String(h-2));
@@ -449,9 +470,9 @@ function syncDisplayOptions(){
  });
  EV.forEach(e=>{
   const c=e.isRest?'hsl(25 18% 52%)':col(e.n);
-  if(e.tabl)e.tabl.textContent=noteLabel(e.n);
+  if(e.tabl){setNoteText(e.tabl,e.n);styleTabText(e.tabl,e.n,useColors)}
   if(e.handMarker)e.handMarker.classList.toggle('hidden',!showHand);
-  if(e.lyr)e.lyr.setAttribute('y',String(showHand?191:102));
+  if(e.lyr)e.lyr.setAttribute('y',String(showHand?204:102));
   if(e.g){
    e.g.querySelectorAll('.led,.stem,.rest-stem').forEach(el=>{el.style.stroke=useColors?c:'var(--fg)'});
    e.g.querySelectorAll('.hd:not(.open),.rest-glyph').forEach(el=>{el.style.fill=useColors?c:'var(--fg)'});
@@ -482,7 +503,7 @@ function buildScore(){
   const x=e.s*PPBH,g=mkEl('g',{class:'n'},gm);e.g=g;
   if(e.isRest){
    drawRestGlyph(g,x,e.d,'hsl(25 18% 52%)');
-   if(e.l){e.lyr=mkEl('text',{x:x,y:191,class:'ink lyr'},g);e.lyr.textContent=e.l}
+   if(e.l){e.lyr=mkEl('text',{x:x,y:204,class:'ink lyr'},g);e.lyr.textContent=e.l}
    return;
   }
   const id=NOTES[e.n].id,idx=stepIdx(id),y=60-idx*5,c=col(e.n);
@@ -496,10 +517,10 @@ function buildScore(){
   if([.75,1.5,3].includes(e.d))mkEl('circle',{cx:x+12,cy:y-(idx%2?0:5),r:1.8,class:'ink'},g);
   const ty=e.h==='R'?135:168;
   const hm=mkEl('g',{class:'hand-row'},g);e.handMarker=hm;
-  mkEl('circle',{cx:x,cy:ty,r:12,class:'hd hand-circle',style:`fill:${c}`},hm);
+  mkEl('circle',{cx:x,cy:ty,r:15,class:'hd hand-circle',style:`fill:${c}`},hm);
   e.tabl=mkEl('text',{x:x,y:ty,class:'tabl'},hm);
-  e.tabl.textContent=noteLabel(e.n);
-  e.lyr=mkEl('text',{x:x,y:191,class:'ink lyr'},g);
+  setNoteText(e.tabl,e.n);
+  e.lyr=mkEl('text',{x:x,y:204,class:'ink lyr'},g);
   e.lyr.textContent=e.l;
  });
  syncDisplayOptions();
@@ -938,7 +959,7 @@ function renderEditorStaff(txt){
  const totalMeasures=Math.max(1,Math.ceil(Math.max(pos-1e-6,0)/barLen));
  const numRows=Math.max(1,Math.ceil(totalMeasures/measuresPerRow));
  const startX=92;
- const rowH=230;
+ const rowH=240;
  const edPPB=60;
  const w=Math.ceil(startX+rowBeats*edPPB+36);
  const totalH=numRows*rowH+12;
@@ -981,7 +1002,7 @@ function renderEditorStaff(txt){
     const rc='hsl(25 18% 52%)';
     const rg=mkEl('g',{transform:`translate(0 ${oy})`},g);
     drawRestGlyph(rg,x,e.d,useColors?rc:'var(--fg)');
-    if(e.l){const lt=mkEl('text',{x,y:oy+211,class:'ink lyr'},g);lt.textContent=e.l}
+    if(e.l){const lt=mkEl('text',{x,y:oy+224,class:'ink lyr'},g);lt.textContent=e.l}
     return;
    }
    const id=NOTES[e.n].id,idx=stepIdx(id,true),y=oy+60-idx*5,c=col(e.n),sc=useColors?c:'var(--fg)';
@@ -998,10 +1019,10 @@ function renderEditorStaff(txt){
    if([.75,1.5,3].includes(e.d))mkEl('circle',{cx:x+12,cy:y-(idx%2?0:5),r:1.8,class:'ink'},g);
 
    const ty=oy+(e.h==='R'?150:185);
-   mkEl('circle',{cx:x,cy:ty,r:12,class:'hd hand-circle',style:`fill:${useColors?c:'var(--card)'}`},g);
+   mkEl('circle',{cx:x,cy:ty,r:15,class:'hd hand-circle',style:`fill:${useColors?c:'var(--card)'}`},g);
    const tl=mkEl('text',{x,y:ty,class:'tabl'},g);
-   tl.textContent=noteLabel(e.n);
-   if(e.l){const lt=mkEl('text',{x,y:oy+211,class:'ink lyr'},g);lt.textContent=e.l}
+   setNoteText(tl,e.n);styleTabText(tl,e.n,useColors);
+   if(e.l){const lt=mkEl('text',{x,y:oy+224,class:'ink lyr'},g);lt.textContent=e.l}
   });
  }
 }

@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Handpan Player</title>
+<meta name="claude:search" content="A handpan practice app. It shows a D Kurd handpan that lights up, falling notes that line up with the pad to play, and sheet-music chips with lyrics. You can change tempo, listen along, or use practice mode, where the song waits until you tap the right pad. Similar to Synthesia or Guitar Hero for handpan.">
+<meta name="viewport" content="width=1280, initial-scale=1.0, viewport-fit=cover">
+<style>
+:root{--bg:#f6f3ee;--card:#fff;--fg:#1d1b19;--mut:#6f6a63;--line:#ddd6cb;--acc:#c2571a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171513;--card:#211f1c;--fg:#f2eee8;--mut:#a29b91;--line:#38342f;--acc:#f08a4b}}
+:root[data-theme="dark"]{--bg:#171513;--card:#211f1c;--fg:#f2eee8;--mut:#a29b91;--line:#38342f;--acc:#f08a4b}
+html{color-scheme:light dark;scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-width:1200px;min-height:720px;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:12px 24px}
+h1{font-size:1.3rem;margin:0 0 2px}
+.sub{color:var(--mut);font-size:.84rem;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:10px}
+.controls{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:10px;padding:7px 13px;cursor:pointer}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600;min-width:96px}
+label{font-size:.85rem;color:var(--mut);display:flex;gap:6px;align-items:center}
+input[type=range]{accent-color:var(--acc);width:135px}
+#status{font-size:.84rem;color:var(--mut);margin-top:6px;min-height:1.2em}
+.lanes{position:relative;height:250px;overflow:hidden;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.col{position:absolute;top:0;bottom:0;width:11.111%;border-right:1px solid var(--line)}
+.blk{position:absolute;top:0;border-radius:8px;display:flex;align-items:flex-end;justify-content:center;font-size:.72rem;font-weight:600;color:#fff;padding-bottom:3px;overflow:hidden;will-change:transform}
+.hitline{position:absolute;left:0;right:0;top:224px;height:2px;background:var(--acc)}
+.names{position:absolute;left:0;right:0;top:226px;height:24px;display:flex}
+.names span{width:11.111%;text-align:center;font-size:.72rem;line-height:24px;color:var(--mut);font-weight:600}
+svg{display:block;width:100%;max-width:340px;margin:0 auto;touch-action:manipulation}
+.pad{stroke:var(--line);stroke-width:2;cursor:pointer;opacity:.78;transition:opacity .15s}
+.pad.next{opacity:1;stroke:var(--fg);stroke-width:4;animation:pulse .7s infinite alternate}
+.pad.hit{animation:flash .45s}
+.pad.wrong{fill:#e53935!important;stroke:#b71c1c!important;stroke-width:18!important;opacity:1!important}
+.hidden{display:none!important}
+.practice-feedback{min-height:1.5em;margin:8px 0 12px;text-align:center;font-size:1.05rem;font-weight:700}
+.practice-feedback.correct{color:#16803c}
+.practice-feedback.wrong{color:#dc2626}
+.mic-monitor{display:flex;align-items:center;gap:10px;margin:6px 0 10px;justify-content:center}
+.mic-meter-track{width:220px;height:12px;border-radius:99px;background:var(--line);overflow:hidden;border:1px solid var(--line)}
+.mic-meter-fill{height:100%;width:0%;background:#20a45a;transition:width .08s linear}
+.mic-off{font-size:.76rem;color:var(--mut);text-align:center}
+.record-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.record-meter{width:180px;height:9px;border-radius:99px;background:var(--line);overflow:hidden;border:1px solid var(--line)}
+.record-meter>div{height:100%;width:0;background:#20a45a}
+.editor-hint{margin:6px 0;padding:7px 10px;border-left:3px solid var(--acc);background:var(--soft);font-size:.84rem;line-height:1.45}
+.record-status{font-size:.82rem;color:var(--mut)}
+button:disabled{cursor:not-allowed;opacity:.45;background:var(--bg);color:var(--mut);border-style:dashed}
+button.main:disabled{background:var(--mut);border-color:var(--mut);color:var(--card)}
+select:disabled,input:disabled{cursor:not-allowed;opacity:.5}
+label:has(input:disabled){cursor:not-allowed;opacity:.5}
+button.active-mode{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button.active-mode:disabled{opacity:1;cursor:default;border-style:solid}
+.draft-badge{font-size:.8rem;color:var(--acc);border:1px dashed var(--acc);border-radius:8px;padding:3px 8px}
+
+@keyframes pulse{to{stroke-width:7}}
+@keyframes flash{0%{opacity:1;transform:scale(1.12)}100%{opacity:.78;transform:scale(1)}}
+.pad{transform-box:fill-box;transform-origin:center}
+.padlab{pointer-events:none;font:600 15px system-ui;text-anchor:middle;dominant-baseline:central;fill:#1d1b19}
+.sheet{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);border-radius:8px;padding:4px 8px;text-align:center;min-width:46px;color:var(--mut)}
+.chip b{display:block;font-size:.98rem;color:var(--fg)}
+.chip small{font-size:.75rem}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip.on b{color:#fff}
+.chip.done{opacity:.45}
+.note{font-size:.8rem;color:var(--mut)}
+#score{max-width:none;width:100%}
+#editorStaff{display:block;max-width:none;width:100%;height:auto}
+.stf{stroke:var(--fg);stroke-width:1.2}
+.ink{fill:var(--fg)}
+.clef{fill:none;stroke:var(--fg);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.octave8{font:700 11px system-ui;text-anchor:middle}
+.ts{font:700 24px system-ui;text-anchor:middle}
+.rowl{font:700 16px system-ui;text-anchor:middle;dominant-baseline:central}
+.ph{stroke:var(--acc);stroke-width:2;opacity:.8}
+.hd{stroke:var(--fg);stroke-width:1.5}
+.open{fill:var(--card)}
+.tabl .oct{font-size:7px}
+.tabl .acc{font-size:8.5px}
+.tabl{font:700 11px system-ui;text-anchor:middle;dominant-baseline:central;fill:#1d1b19}
+.lyr{font:12px system-ui;text-anchor:middle}
+#score .n.done{opacity:.3}
+#score .n.on .hd{stroke:var(--acc);stroke-width:3.5}
+.hand-row.hidden{display:none}
+.octave8.hidden{display:none}
+#score.mono-colors .tabl,#editorStaff.mono-colors .tabl{fill:var(--fg)}
+.padhand{pointer-events:none;font:700 13px system-ui;text-anchor:middle;dominant-baseline:central;fill:#1d1b19}
+summary{cursor:pointer;color:var(--mut);font-size:.9rem;font-weight:500}
+.sec-body{margin-top:8px}
+.editor-staff-wrap{margin-top:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px;min-height:120px;resize:vertical;overflow-y:auto;overflow-x:hidden;box-sizing:border-box}
+.editor-staff-wrap.hidden{display:none}
+textarea{width:100%;max-width:100%;box-sizing:border-box;resize:vertical;display:block;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px}
+select{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:4px 6px}
+code{background:var(--bg);padding:1px 4px;border-radius:4px}
+#pan{max-width:380px}
+.shell{fill:url(#shell);stroke:#111;stroke-width:8}
+.shell2{fill:none;stroke:#5a4518;stroke-width:5;opacity:.6}
+.ring{fill:transparent;stroke:#111;stroke-width:6;cursor:pointer}
+.pad{fill:url(#gold);stroke-width:10;opacity:1;cursor:pointer}
+.pad.next{fill:var(--c);stroke:var(--fg);stroke-width:12;animation:pulse .7s infinite alternate}
+@keyframes pulse{to{stroke-width:24}}
+.pad.hit{animation:flash .5s}
+@keyframes flash{0%,50%{fill:var(--c);transform:scale(1.12)}100%{transform:scale(1)}}
+.padlab{font-family:system-ui,sans-serif;font-weight:800;text-anchor:middle;dominant-baseline:central;fill:#fff;stroke:#2b1d05;stroke-width:5;stroke-linejoin:round;paint-order:stroke;pointer-events:none}
+.padhand{font:800 64px system-ui;text-anchor:middle;dominant-baseline:central;fill:#fff;stroke:#111;stroke-width:10;paint-order:stroke;pointer-events:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Handpan Player</h1>
+<p class="sub">D Kurd, 9 notes. Follow the falling notes, or tap the pads yourself.</p>
+
+<div class="card">
+  <div class="controls">
+    <label>Song <select id="song"><option value="haenschen">Hänschen klein</option><option value="bruder">Bruder Jakob</option></select></label><span id="draftBadge" class="draft-badge hidden">✎ Previewing an unsaved draft from the editor. It is not in the song list until you press “Save to my songs”.</span>
+    <button class="main" id="play">▶ Play</button>
+    <button id="restart">Restart</button>
+    <label>Tuning <select id="tuning"><option value="432" selected>432Hz</option><option value="440">440Hz</option></select></label>
+    <label>Tempo <input type="range" id="bpm" min="40" max="140" value="70"> <span id="bpmv">70</span></label>
+  </div>
+  <div id="status">Press Play for a 4-beat count-in.</div>
+</div>
+
+<details class="card" open>
+  <summary>Staff &amp; tablature</summary>
+  <div class="sec-body">
+    <div class="controls">
+      <label><input type="checkbox" id="handStaff" checked> L/R hand staff</label>
+      <label id="numNotesLabel"><input type="checkbox" id="numNotes" checked> Note numbers (0–8)</label>
+      <label><input type="checkbox" id="staffColors" checked> Staff colors</label>
+      <label>Clef <select id="clef"><option value="8vb" selected>8vb (octave lower)</option><option value="treble">Standard treble</option></select></label>
+    </div>
+    <svg id="score" viewBox="0 0 1120 200" aria-label="Staff and tablature"></svg>
+    <div class="controls" style="margin-top:6px"><label><input type="checkbox" id="lefty"> Start with left hand</label><span class="note">R = right hand, L = left hand. Circles show the pad to hit.</span></div>
+  </div>
+</details>
+
+<details class="card"><summary>Falling-notes view (optional)</summary>
+  <div class="lanes" id="lanes" style="margin-top:8px"><div class="hitline"></div><div class="names" id="names"></div></div>
+</details>
+
+<details class="card" open>
+  <summary>Handpan pads</summary>
+  <div class="sec-body">
+    <div class="controls" style="margin-bottom:8px">
+      <label><input type="checkbox" id="showNextPad" checked> Show next pad preview</label>
+      <label><input type="checkbox" id="wait"> Practice mode (waits for you to press a pad with the mouse on the screen or, if you enable the microphone checkbox, will wait for you to play a note on your real handpan)</label>
+      <label id="micModeLabel" class="practice-option hidden"><input type="checkbox" id="useMic"> Use microphone to detect the note instead of clicking a pad</label>
+      <label id="feedbackLabel" class="practice-option hidden"><input type="checkbox" id="showPracticeFeedback" checked> Show practice indication text</label>
+    </div>
+    <p id="practiceFeedback" class="practice-feedback hidden" role="status" aria-live="polite"></p>
+    <div id="micMonitor" class="mic-monitor hidden" aria-live="polite"><span id="micOff" class="mic-off">Microphone not enabled</span><div id="micMeterTrack" class="mic-meter-track hidden" role="meter" aria-label="Microphone input level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="micMeterFill" class="mic-meter-fill"></div></div></div>
+    <svg id="pan" viewBox="90 5 920 920" aria-label="Handpan"></svg>
+    <p class="note" style="text-align:center;margin:6px 0 0">Keys 0–8 also play the pads (the numbers on the pads).</p>
+  </div>
+</details>
+
+<details class="card" open>
+  <summary>Note &amp; lyric chips</summary>
+  <div class="sec-body">
+    <div class="sheet" id="sheet"></div>
+    <p class="note">Traditional melodies in simple arrangements of my own. In “Bruder Jakob” the low G is played on the A below the C, since this handpan has no lower G.</p>
+  </div>
+</details>
+
+<details class="card"><summary><b>✎ Song editor</b>: write or load your own songs</summary>
+ <div class="record-tools">
+  <button id="newSong">Create new song</button>
+  <button id="editSong">Edit current song</button>
+  <button id="doneEdit" class="hidden">✕ Cancel editing</button>
+ </div>
+ <div id="micRow" class="hidden" style="margin:2px 0 8px;flex-direction:column;gap:4px;align-items:flex-start"><label><input type="checkbox" id="ins"> Tap pads inside the Handpan pads section to type notes</label><label><input type="checkbox" id="micRecordMode"> Enable microphone and start record score from your real handpan</label></div>
+ <div class="controls" style="margin:8px 0 6px">
+  <label>Time signature <select id="ts"><option>2/4</option><option>3/4</option><option>4/4</option><option>5/4</option><option>6/8</option><option>12/8</option><option>2/2</option><option>3/8</option></select></label>
+  <label>Note length <select id="dur"><option value=".5">½ (eighth)</option><option value="1" selected>1 (quarter)</option><option value="1.5">1½</option><option value="2">2 (half)</option><option value="3">3</option><option value="4">4 (whole)</option></select></label>
+  <button id="rest">+ Rest</button>
+  <label>Tempo <input type="range" id="edTempo" min="40" max="140" value="70"> <span id="edTempoValue">70 BPM</span></label>
+  <label><input type="checkbox" id="edFullStaff" checked> Show 8va bassa &amp; R/L hand staff (all edited notes)</label>
+ </div>
+ <div class="record-tools">
+  <button id="recordScore" class="main hidden">● Record</button>
+  <button id="stopRecord" class="hidden" disabled>■ Stop</button>
+  <span id="recordStatus" class="record-status"></span>
+  <span id="recLimit" class="record-status hidden">Recording limit: maximum 10 minutes.</span>
+  <div class="record-meter hidden" id="recordMeter"><div id="recordMeterFill"></div></div>
+ </div>
+ <div id="micNote" class="note hidden" style="font-size:.82rem;line-height:1.45;margin:4px 0 8px">Microphone recording detects one note at a time. Note lengths and rests are estimated and quantized to the nearest half-beat using the selected tempo; the staff adds measures automatically according to the time signature. Simultaneous notes or chords are not separated into individual notes.</div>
+ <div id="editHint" class="editor-hint hidden">Editing is enabled. Place the text cursor in the note listing where you want the new notes inserted. Recording will add notes at that position.</div>
+ <textarea id="ed" rows="8" spellcheck="false" readonly></textarea>
+ <div id="edStaffWrap" class="editor-staff-wrap hidden">
+  <div class="note" style="margin-bottom:4px">Edited song preview — 8va bassa treble staff + R / L hand staff (4 measures per row, scrollable)</div>
+  <svg id="editorStaff" aria-label="Edited notes 8va bassa and R L hand staff"></svg>
+ </div>
+ <div class="controls" style="margin-top:8px">
+  <button class="main" id="apply">Apply</button><button id="save">Save to my songs</button><button id="dl">Download .txt</button><button id="open">Open file…</button><button id="del">Delete saved song</button>
+  <input type="file" id="file" accept=".txt,text/plain" hidden>
+ </div>
+ <div class="note" style="margin-top:7px;line-height:1.5">
+  <b>Where your songs are saved:</b> “Save to my songs” stores a copy inside this browser on this device (in its local website storage). It is not uploaded to the internet or synced to other devices. It stays there until you clear this browser’s site data, use a private/incognito window that is closed, or remove the saved song. For a separate backup, use “Download .txt”.<br>
+  <b>What “Download .txt” does:</b> it downloads your song as a plain-text file, usually into your computer’s Downloads folder. You can keep it as a backup, share it, or later use “Open file…” to load it back into the editor.
+ </div>
+ <div id="err" class="note" style="color:#c0392b;margin-top:6px"></div>
+ <div class="note" style="margin-top:8px;line-height:1.55">
+  <b>Format.</b> Header lines <code>title:</code> <code>time: 3/4</code> <code>tempo: 80</code>, then notes separated by spaces.<br>
+  A note is <code>NAME[:beats][@L or @R][=word]</code>, for example <code>G=Häns</code>, <code>E:2=klein</code>, <code>A3:0.5@L</code>.<br>
+  Names: <code>D3</code> (Ding), <code>A3 Bb3 C4 D4 E4 F4 G4 A4</code>. No number means octave 4. A rest is <code>r:2</code>.<br>
+  Lengths are in quarter-note beats (0.5 = eighth, 1.5 = dotted quarter). <code>|</code> is optional, because bars follow the time signature. Lines starting with <code>#</code> are comments.
+ </div>
+</details>
+</main>
+
+<script>
+const NOTES=[
+ {id:'D3',lab:'D3',f:146.83},{id:'A3',lab:'A3',f:220},{id:'Bb3',lab:'B♭3',f:233.08},
+ {id:'C4',lab:'C4',f:261.63},{id:'D4',lab:'D4',f:293.66},{id:'E4',lab:'E4',f:329.63},
+ {id:'F4',lab:'F4',f:349.23},{id:'G4',lab:'G4',f:392},{id:'A4',lab:'A4',f:440}];
+const IDX=Object.fromEntries(NOTES.map((n,i)=>[n.id,i]));
+const col=i=>`hsl(${i*38+10} 62% 60%)`;
+// [note, beats, syllable]
+const RAW=[['G4',1,'Häns'],['E4',1,'chen'],['E4',2,'klein'],['F4',1,'ging'],['D4',1,'al'],['D4',2,'lein'],
+['C4',1,'in'],['D4',1,'die'],['E4',1,'wei'],['F4',1,'te'],['G4',1,'Welt'],['G4',1,'hi'],['G4',2,'nein'],
+['G4',1,'Stock'],['E4',1,'und'],['E4',2,'Hut'],['F4',1,'steht'],['D4',1,'ihm'],['D4',2,'gut'],
+['C4',1,'ist'],['E4',1,'gar'],['G4',1,'wohl'],['G4',1,'ge'],['C4',4,'mut']];
+const SONGS={haenschen:RAW,bruder:[['C4',1,'Bru'],['D4',1,'der'],['E4',1,'Ja'],['C4',1,'kob'],['C4',1,'Bru'],['D4',1,'der'],['E4',1,'Ja'],['C4',1,'kob'],
+['E4',1,'schläfst'],['F4',1,'du'],['G4',2,'noch'],['E4',1,'schläfst'],['F4',1,'du'],['G4',2,'noch'],
+['G4',.5,'hörst'],['A4',.5,'du'],['G4',.5,'nicht'],['F4',.5,'die'],['E4',1,'Glo'],['C4',1,'cken'],['G4',.5,'hörst'],['A4',.5,'du'],['G4',.5,'nicht'],['F4',.5,'die'],['E4',1,'Glo'],['C4',1,'cken'],
+['C4',1,'ding'],['A3',1,'dang'],['C4',2,'dong'],['C4',1,'ding'],['A3',1,'dang'],['C4',2,'dong']]};
+let EV=[],PLAY_EV=[],END=0,COUNT=4,BAR=4,TS=[4,4],cur='haenschen';const PPB=60,HIT=224;
+
+const $=id=>document.getElementById(id);
+const lanes=$('lanes'),pan=$('pan'),handStaff=$('handStaff'),numNotes=$('numNotes'),staffColors=$('staffColors'),showNextPad=$('showNextPad'),clefSel=$('clef'),tuningSel=$('tuning');
+const edFullStaff=$('edFullStaff'),edStaffWrap=$('edStaffWrap'),editorStaff=$('editorStaff');
+const micRecordMode=$('micRecordMode'),recordBtn=$('recordScore'),stopRecordBtn=$('stopRecord');
+const recordStatus=$('recordStatus'),recordMeter=$('recordMeter'),recordMeterFill=$('recordMeterFill');
+const RECORD_LIMIT_MS=10*60*1000;
+let scoreRecording=false,recordStart=0,recordRaf=0,recordPollAt=0,recordActive=null,recordLastEnd=null,recordTokens=[],recordInsertStart=0,recordInsertEnd=0,recordTitle='My handpan recording';
+const edTempo=$('edTempo'),edTempoValue=$('edTempoValue');
+const noteLabel=i=>numNotes.checked?String(i):NOTES[i].lab;
+function textOn(i){
+ const h=((i*38+10)%360)/360,a=.62*.4;
+ const f=n=>{const k=(n+h*12)%12;const v=.6-a*Math.max(-1,Math.min(k-3,9-k,1));return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};
+ const L=.2126*f(0)+.7152*f(8)+.0722*f(4);
+ return 1.05/(L+.05)>(L+.05)/.0616?'#fff':'#1d1b19';
+}
+function styleTabText(el,i,colored){
+ const st=el.style;
+ if(!colored){st.fill=st.stroke=st.strokeWidth=st.paintOrder='';return}
+ const c=textOn(i);st.fill=c;st.stroke=c==='#fff'?'#1d1b19':'#fff';st.strokeWidth='2.4px';st.paintOrder='stroke';st.strokeLinejoin='round';
+}
+function setNoteText(el,i){
+ el.textContent='';
+ if(numNotes.checked){el.textContent=String(i);return}
+ const m=NOTES[i].id.match(/^([A-G])(b?)(\d)$/);
+ mkEl('tspan',m[2]?{style:'font-size:10px'}:{},el).textContent=m[1];
+ if(m[2])mkEl('tspan',{class:'acc',dy:-1},el).textContent='♭';
+ mkEl('tspan',{class:'oct',dy:m[2]?4:3},el).textContent=m[3];
+}
+const sheetNoteLabel=i=>numNotes.checked?String(i):NOTES[i].id.replace('b','♭');
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac}
+function pluck(f,v=.33){const a=audio();if(!a)return;const t=a.currentTime,ratio=(+tuningSel.value||432)/440,hz=f*ratio;
+ [[1,1],[2,.35],[3,.12]].forEach(([m,g])=>{const o=a.createOscillator(),G=a.createGain();o.frequency.value=hz*m;
+ G.gain.setValueAtTime(0,t);G.gain.linearRampToValueAtTime(v*g,t+.006);G.gain.exponentialRampToValueAtTime(.0008,t+2.2);
+ o.connect(G).connect(a.destination);o.start(t);o.stop(t+2.3)})}
+function tick(hi){const a=audio();if(!a)return;const t=a.currentTime,o=a.createOscillator(),G=a.createGain();
+ o.type='square';o.frequency.value=hi?1200:800;G.gain.setValueAtTime(.06,t);G.gain.exponentialRampToValueAtTime(.001,t+.06);
+ o.connect(G).connect(a.destination);o.start(t);o.stop(t+.07)}
+
+// Names row + lane columns + blocks
+const names=$('names'),nameSpans=[];
+NOTES.forEach((n,i)=>{const c=document.createElement('div');c.className='col';c.style.left=(i*11.111)+'%';lanes.appendChild(c);
+ const sp=document.createElement('span');sp.textContent=n.lab;names.appendChild(sp);nameSpans.push(sp)});
+
+// Handpan
+const NS='http://www.w3.org/2000/svg';
+const pads=[],hts=[];
+function mk(i,cx,cy,rx,ry,Rx,Ry){
+ const g=mkEl('g',{},pan),fs=Math.round(Math.min(rx,ry)*.56),off=Math.round(fs*.56);
+ mkEl('ellipse',{cx,cy,rx:Rx,ry:Ry,class:'ring'},g);
+ const el=mkEl('ellipse',{cx,cy,rx,ry,class:'pad',style:`--c:${col(i)};stroke:${col(i)}`},g);
+ const tx=mkEl('text',{class:'padlab',style:`font-size:${fs}px`},g);
+ [[cy-off,i],[cy+off,NOTES[i].id.replace('b','♭')]].forEach(([y,s])=>{mkEl('tspan',{x:cx,y},tx).textContent=s});
+ hts[i]=mkEl('text',{x:cx,y:cy+Ry+36,class:'padhand'},g);pads[i]=el;
+ g.addEventListener('pointerdown',ev=>{ev.preventDefault();tap(i)})}
+mkEl('defs',{},pan).innerHTML='<radialGradient id="gold" cx="45%" cy="40%" r="75%"><stop offset="0" stop-color="#e6c880"/><stop offset=".6" stop-color="#b8934a"/><stop offset="1" stop-color="#7d6128"/></radialGradient><radialGradient id="shell" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#c9a85f"/><stop offset=".7" stop-color="#a78539"/><stop offset="1" stop-color="#6e5521"/></radialGradient>';
+mkEl('circle',{cx:548,cy:465,r:452,class:'shell'},pan);mkEl('circle',{cx:548,cy:465,r:424,class:'shell2'},pan);
+mk(0,541,465,80,58,165,110);
+[[1,700,750,88],[2,363,723,85],[3,868,520,75],[4,205,530,75],[5,847,285,72],[6,237,292,72],[7,653,125,68],[8,400,145,65]].forEach(([i,x,y,R])=>{const r=Math.round(R*.78);mk(i,x,y,r,r,R,R)});
+
+function flash(i){const el=pads[i];el.classList.remove('hit');void el.getBoundingClientRect();el.classList.add('hit')}
+
+// Sheet chips
+const sheet=$('sheet');
+
+// Player state
+let t=-COUNT,playing=false,last=0,bpm=70,fired=-1,nextI=0,waiting=false,lastTick=-99;
+const wait=$('wait'),st=$('status');
+const useMic=$('useMic'),showPracticeFeedback=$('showPracticeFeedback'),practiceFeedback=$('practiceFeedback');
+const micMonitor=$('micMonitor'),micOff=$('micOff'),micMeterTrack=$('micMeterTrack'),micMeterFill=$('micMeterFill');
+let micStream=null,micSource=null,micAnalyser=null,micBuffer=null,lastMicPoll=0,lastMicHit=0,lastMicNote=-1,wrongPadIndex=-1;
+
+function render(){
+ gm.setAttribute('transform','translate('+(PX-t*PPBH)+' 0)');
+ PLAY_EV.forEach(e=>{const bottom=HIT-(e.s-t)*PPB,top=bottom-e.d*PPB+2;e.el.style.transform=`translateY(${top}px)`});
+ pads.forEach(p=>p.classList.remove('next'));hts.forEach(h=>h.textContent='');
+ if(showNextPad.checked&&nextI<PLAY_EV.length&&(playing||waiting)&&PLAY_EV[nextI].s-t<2.01){pads[PLAY_EV[nextI].n].classList.add('next');hts[PLAY_EV[nextI].n].textContent=PLAY_EV[nextI].h}
+ PLAY_EV.forEach((e,i)=>{e.chip.classList.toggle('on',i===fired&&playing);e.chip.classList.toggle('done',i<nextI)});
+ EV.forEach(e=>{
+  const isAct=!e.isRest&&e.playIdx===fired&&playing;
+  const isDone=e.isRest?(t>=e.s+e.d):(e.playIdx<nextI);
+  e.g.classList.toggle('on',isAct);
+  e.g.classList.toggle('done',isDone);
+ });
+}
+function frame(now){
+ if(!playing){return}
+ const dt=Math.min((now-last)/1000,.1);last=now;
+ if(!waiting)t+=dt*bpm/60;
+ if(t<0){const b=Math.floor(t);if(b!==lastTick){lastTick=b;tick(b===-COUNT);st.textContent='Count-in: '+(-b)}}
+ else if(!waiting&&nextI<PLAY_EV.length&&t>=PLAY_EV[nextI].s){
+  if(wait.checked){t=PLAY_EV[nextI].s;waiting=true;st.textContent=useMic.checked?'Your turn: play '+noteLabel(PLAY_EV[nextI].n)+' on your handpan. Listening…':'Your turn: click the glowing pad ('+noteLabel(PLAY_EV[nextI].n)+')'}
+  else{const e=PLAY_EV[nextI];pluck(NOTES[e.n].f);flash(e.n);fired=nextI;nextI++;st.textContent='Playing…'}
+ }
+ if(useMic.checked&&micAnalyser)updateMicMeterFromInput();
+ if(waiting&&useMic.checked&&now-lastMicPoll>85){lastMicPoll=now;const heard=detectMicNote();if(heard!==null)handlePracticeNote(heard,'mic')}
+ if(t>END+1){stop();st.textContent='Done. Press Play to go again.';t=-COUNT;fired=-1;nextI=0;render();return}
+ render();requestAnimationFrame(frame);
+}
+function updateMicMeterFromInput(){if(!micAnalyser||!micBuffer)return;micAnalyser.getFloatTimeDomainData(micBuffer);let sum=0;for(let i=0;i<2048;i++)sum+=micBuffer[i]*micBuffer[i];updateMicMeter(Math.sqrt(sum/2048));}
+function updateMicMeter(rms=0){
+ const active=!!(micAnalyser&&micStream);
+ micMonitor.classList.toggle('hidden',!wait.checked);
+ micOff.classList.toggle('hidden',active);micMeterTrack.classList.toggle('hidden',!active);
+ if(!active){micOff.textContent='Microphone not enabled';micMeterFill.style.width='0%';micMeterTrack.setAttribute('aria-valuenow','0');return;}
+ const level=Math.max(0,Math.min(100,Math.round(rms*650)));micMeterFill.style.width=level+'%';micMeterTrack.setAttribute('aria-valuenow',String(level));
+}
+function setPracticeFeedback(message,type=''){
+ practiceFeedback.textContent=message;
+ practiceFeedback.className='practice-feedback'+(type?' '+type:'')+(showPracticeFeedback.checked&&message?'':' hidden');
+}
+function clearWrongPad(){if(wrongPadIndex>=0)pads[wrongPadIndex].classList.remove('wrong');wrongPadIndex=-1;}
+function handlePracticeNote(i,source){
+ if(!playing||!waiting||nextI>=PLAY_EV.length)return;
+ const expected=PLAY_EV[nextI].n;
+ if(i===expected){clearWrongPad();flash(i);fired=nextI;nextI++;waiting=false;setPracticeFeedback('Correct!','correct');st.textContent='Correct!';}
+ else{clearWrongPad();wrongPadIndex=i;pads[i].classList.add('wrong');setPracticeFeedback('Wrong! You pressed '+NOTES[i].id+' note. Press '+NOTES[expected].id+' note instead.','wrong');st.textContent='Wrong note. Try again.';}
+}
+function tap(i){
+ if(scoreRecording)return;
+ if(ins.checked&&!ed.readOnly){const d=$('dur').value;insertEditorText(NOTES[i].id+(d==='1'?'':':'+d)+' ');renderEditorStaff()}
+ if(wait.checked&&useMic.checked)return;
+ pluck(NOTES[i].f);flash(i);
+ if(playing&&waiting&&!useMic.checked)handlePracticeNote(i,'mouse');
+}
+async function start(){
+ audio();
+ if(wait.checked&&useMic.checked){try{await startMicrophone()}catch(e){st.textContent='Microphone unavailable: '+(e.message||'permission denied')+'. Allow microphone access or turn off microphone mode to use the mouse.';return;}}
+ playing=true;last=performance.now();lastMicPoll=0;lastMicHit=0;lastMicNote=-1;$('play').textContent='❚❚ Pause';requestAnimationFrame(frame);
+}
+function stop(){playing=false;waiting=false;stopMicrophone();$('play').textContent='▶ Play'}
+async function startMicrophone(){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('This browser needs HTTPS or localhost for microphone access');
+ stopMicrophone();micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
+ const a=audio();micSource=a.createMediaStreamSource(micStream);micAnalyser=a.createAnalyser();micAnalyser.fftSize=4096;micAnalyser.smoothingTimeConstant=0;micSource.connect(micAnalyser);micBuffer=new Float32Array(micAnalyser.fftSize);updateMicMeter(0);
+}
+function stopMicrophone(){if(micSource){try{micSource.disconnect()}catch(e){}micSource=null;}if(micStream){micStream.getTracks().forEach(track=>track.stop());micStream=null;}micAnalyser=null;micBuffer=null;updateMicMeter(0);}
+function detectMicNote(recording=false){
+ if(!micAnalyser||!micBuffer)return null;
+ micAnalyser.getFloatTimeDomainData(micBuffer);
+ const sampleRate=ac.sampleRate,N=2048;let sum=0;for(let i=0;i<N;i++)sum+=micBuffer[i]*micBuffer[i];
+ const rms=Math.sqrt(sum/N);updateMicMeter(rms);if(rms<.009)return null;
+ const minLag=Math.floor(sampleRate/500),maxLag=Math.min(Math.floor(sampleRate/120),N/2);let bestLag=-1,bestCorr=0;
+ for(let lag=minLag;lag<=maxLag;lag++){let cross=0,a2=0,b2=0;for(let i=0;i<N-lag;i++){const a=micBuffer[i],b=micBuffer[i+lag];cross+=a*b;a2+=a*a;b2+=b*b;}const corr=cross/Math.sqrt((a2*b2)||1);if(corr>bestCorr){bestCorr=corr;bestLag=lag;}}
+ if(bestLag<0||bestCorr<.72)return null;
+ const frequency=sampleRate/bestLag,ratio=(+tuningSel.value||432)/440;let nearest=-1,nearestCents=Infinity;
+ NOTES.forEach((note,i)=>{const cents=Math.abs(1200*Math.log2(frequency/(note.f*ratio)));if(cents<nearestCents){nearestCents=cents;nearest=i;}});
+ if(nearestCents>55)return null;
+ const now=performance.now();if(now-lastMicHit<420||(nearest===lastMicNote&&now-lastMicHit<900))return null;
+ lastMicHit=now;lastMicNote=nearest;return nearest;
+}
+$('play').onclick=()=>{if(playing){stop();st.textContent='Paused.'}else start()};
+$('restart').onclick=()=>{const was=playing;stop();t=-COUNT;fired=-1;nextI=0;lastTick=-99;st.textContent='Press Play for a 4-beat count-in.';render();if(was)start()};
+$('bpm').oninput=e=>{bpm=+e.target.value;$('bpmv').textContent=bpm;edTempo.value=bpm;edTempoValue.textContent=bpm+' BPM'};
+edTempo.oninput=e=>{
+ bpm=+e.target.value;
+ $('bpm').value=bpm;$('bpmv').textContent=bpm;edTempoValue.textContent=bpm+' BPM';
+ let txt=ed.value;
+ if(/^tempo\\s*:/mi.test(txt))txt=txt.replace(/^tempo\\s*:.*$/mi,'tempo: '+bpm);
+ else if(/^time\\s*:/mi.test(txt))txt=txt.replace(/^(time\\s*:.*)$/mi,'$1\\ntempo: '+bpm);
+ else txt='tempo: '+bpm+'\\n'+txt;
+ ed.value=txt;
+ if(edFullStaff.checked)renderEditorStaff();
+};
+function syncPracticeControls(){
+ $('micModeLabel').classList.toggle('hidden',!wait.checked);$('feedbackLabel').classList.toggle('hidden',!wait.checked);micMonitor.classList.toggle('hidden',!wait.checked);updateMicMeter(0);
+ if(!wait.checked){setPracticeFeedback('');clearWrongPad();stopMicrophone();if(playing&&waiting){waiting=false;}}
+}
+wait.onchange=syncPracticeControls;
+let micToggleRequest=0;
+useMic.onchange=async()=>{
+ const request=++micToggleRequest;
+ clearWrongPad();setPracticeFeedback('');
+ if(!useMic.checked){stopMicrophone();if(playing&&waiting)st.textContent='Your turn: click the glowing pad ('+noteLabel(PLAY_EV[nextI].n)+')';return;}
+ if(playing){
+  try{
+   await startMicrophone();
+   if(request!==micToggleRequest||!useMic.checked){stopMicrophone();return;}
+   if(waiting&&nextI<PLAY_EV.length)st.textContent='Your turn: play '+noteLabel(PLAY_EV[nextI].n)+' on your handpan. Listening…';
+  }catch(e){
+   if(request!==micToggleRequest)return;
+   useMic.checked=false;stopMicrophone();
+   st.textContent='Microphone unavailable: '+(e.message||'permission denied')+'. Continuing with mouse input.';
+  }
+ }
+};
+showPracticeFeedback.onchange=()=>practiceFeedback.classList.toggle('hidden',!showPracticeFeedback.checked||!practiceFeedback.textContent);
+addEventListener('keydown',e=>{if(e.repeat||/^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName))return;if(/^[0-8]$/.test(e.key))tap(+e.key)});
+const SW=1120,PX=92;
+let PPBH=58;
+const score=$('score'),lefty=$('lefty');
+function mkEl(tag,a,p){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+const cp=mkEl('clipPath',{id:'sc'},mkEl('defs',{},score));const cpRect=mkEl('rect',{x:74,y:0,width:SW-74,height:200},cp);
+[20,30,40,50,60].forEach(y=>mkEl('line',{x1:6,x2:SW-6,y1:y,y2:y,class:'stf'},score));
+const handStaffGroup=mkEl('g',{class:'hand-row'},score);
+[135,168].forEach((y,i)=>{mkEl('line',{x1:6,x2:SW-6,y1:y,y2:y,class:'stf'},handStaffGroup);mkEl('text',{x:36,y:y,class:'ink rowl'},handStaffGroup).textContent=i?'L':'R'});
+mkEl('path',{d:'M18 76 C18 83 27 83 26 74 L29 18 C30 6 40 4 38 14 C36 26 20 33 20 46 C20 59 38 59 38 47 C38 37 26 37 25 46 C24 52 31 55 33 49',class:'clef'},score);
+const octave8Label=mkEl('text',{x:28,y:89,class:'ink octave8'},score);
+octave8Label.textContent='8';
+const tsT=['4','4'].map((n,i)=>{const e=mkEl('text',{x:60,y:i?60:40,class:'ink ts'},score);e.textContent=n;return e});
+const gm=mkEl('g',{},mkEl('g',{'clip-path':'url(#sc)'},score));
+const phLine=mkEl('line',{x1:PX,x2:PX,y1:8,y2:196,class:'ph'},score);
+function stepIdx(id,force8vb){
+ const m=id.match(/^([A-G])b?(\d)$/);
+ const base=+m[2]*7+'CDEFGAB'.indexOf(m[1])-30;
+ const use8vb=force8vb!==undefined?force8vb:(clefSel.value==='8vb');
+ return use8vb?base+7:base;
+}
+function drawRestGlyph(g,x,d,c){
+ if(d>=4){mkEl('rect',{x:x-6,y:30,width:12,height:5,class:'rest-glyph',style:`fill:${c}`},g)}
+ else if(d>=2){mkEl('rect',{x:x-6,y:35,width:12,height:5,class:'rest-glyph',style:`fill:${c}`},g)}
+ else if(d>=1){
+  mkEl('path',{d:`M${x-2} 27 L${x+5} 34 L${x-1} 41 L${x+5} 48 C${x+1} 47 ${x-3} 49 ${x-2} 53 C${x-5} 50 ${x-4} 46 ${x} 46 L${x-4} 40 L${x+2} 33 Z`,class:'rest-glyph',style:`fill:${c}`},g);
+ }else{
+  mkEl('circle',{cx:x-2,cy:33,r:2.6,class:'rest-glyph',style:`fill:${c}`},g);
+  mkEl('path',{d:`M${x} 33 L${x+5} 48`,stroke:c,'stroke-width':1.8,fill:'none',class:'rest-stem'},g);
+ }
+ if([.75,1.5,3].includes(d)){
+  mkEl('circle',{cx:x+11,cy:d<1?33:35,r:1.8,class:'rest-glyph',style:`fill:${c}`},g);
+ }
+}
+function syncDisplayOptions(){
+ const showHand=handStaff.checked;
+ const is8vb=clefSel.value==='8vb';
+ const useColors=staffColors.checked;
+ score.classList.toggle('mono-colors',!useColors);
+ editorStaff.classList.toggle('mono-colors',!useColors);
+ octave8Label.classList.toggle('hidden',!is8vb);
+ handStaffGroup.classList.toggle('hidden',!showHand);
+ $('numNotesLabel').classList.toggle('hidden',!showHand);
+ const h=showHand?214:110;
+ score.setAttribute('viewBox','0 0 '+SW+' '+h);
+ cpRect.setAttribute('height',String(h));
+ phLine.setAttribute('y2',String(h-2));
+ nameSpans.forEach((sp,i)=>{sp.textContent=noteLabel(i)});
+ PLAY_EV.forEach(e=>{
+  const slbl=sheetNoteLabel(e.n);
+  if(e.chipB)e.chipB.textContent=slbl;
+ });
+ EV.forEach(e=>{
+  const c=e.isRest?'hsl(25 18% 52%)':col(e.n);
+  if(e.tabl){setNoteText(e.tabl,e.n);styleTabText(e.tabl,e.n,useColors)}
+  if(e.handMarker)e.handMarker.classList.toggle('hidden',!showHand);
+  if(e.lyr)e.lyr.setAttribute('y',String(showHand?204:102));
+  if(e.g){
+   e.g.querySelectorAll('.led,.stem,.rest-stem').forEach(el=>{el.style.stroke=useColors?c:'var(--fg)'});
+   e.g.querySelectorAll('.hd:not(.open),.rest-glyph').forEach(el=>{el.style.fill=useColors?c:'var(--fg)'});
+   e.g.querySelectorAll('.hand-circle').forEach(el=>{el.style.fill=useColors?c:'var(--card)'});
+  }
+ });
+ if(edFullStaff.checked)renderEditorStaff();
+ if(playing&&waiting&&nextI<PLAY_EV.length){
+  st.textContent='Your turn: tap the glowing pad ('+noteLabel(PLAY_EV[nextI].n)+')';
+ }
+ render();
+}
+handStaff.onchange=syncDisplayOptions;
+numNotes.onchange=syncDisplayOptions;
+staffColors.onchange=syncDisplayOptions;
+showNextPad.onchange=syncDisplayOptions;
+clefSel.onchange=()=>buildScore();
+function buildScore(){
+ while(gm.firstChild)gm.removeChild(gm.firstChild);
+ tsT[0].textContent=TS[0];tsT[1].textContent=TS[1];
+ const fourBarBeats=Math.max(BAR*4,4);
+ PPBH=Math.min(62,Math.max(38,Math.floor((SW-PX-48)/fourBarBeats)));
+ let pv=lefty.checked?'R':'L';
+ PLAY_EV.forEach(e=>{e.h=e.hand||(pv==='R'?'L':'R');pv=e.h});
+ for(let b=0;b<END-1e-6;b+=BAR)mkEl('line',{x1:b*PPBH-16,x2:b*PPBH-16,y1:20,y2:60,class:'stf'},gm);
+ mkEl('line',{x1:END*PPBH-16,x2:END*PPBH-16,y1:20,y2:60,class:'stf',style:'stroke-width:3'},gm);
+ EV.forEach(e=>{
+  const x=e.s*PPBH,g=mkEl('g',{class:'n'},gm);e.g=g;
+  if(e.isRest){
+   drawRestGlyph(g,x,e.d,'hsl(25 18% 52%)');
+   if(e.l){e.lyr=mkEl('text',{x:x,y:204,class:'ink lyr'},g);e.lyr.textContent=e.l}
+   return;
+  }
+  const id=NOTES[e.n].id,idx=stepIdx(id),y=60-idx*5,c=col(e.n);
+  for(let k=-2;k>=idx;k-=2){const yy=60-k*5;mkEl('line',{x1:x-11,x2:x+11,y1:yy,y2:yy,class:'stf led',style:`stroke:${c}`},g)}
+  for(let k=6;k<=idx;k+=2){const yy=60-k*5;mkEl('line',{x1:x-11,x2:x+11,y1:yy,y2:yy,class:'stf led',style:`stroke:${c}`},g)}
+  if(id.includes('b'))mkEl('text',{x:x-19,y:y+5,'font-size':17,class:'ink'},g).textContent='♭';
+  const up=idx<4;
+  if(e.d<4){const sx=up?x+6:x-6,ey=up?y-32:y+32;mkEl('line',{x1:sx,x2:sx,y1:y,y2:ey,class:'stf stem',style:`stroke:${c}`},g);
+   if(e.d<1)mkEl('path',{d:`M${sx} ${ey} q10 ${up?8:-8} 6 ${up?20:-20}`,fill:'none',class:'stf stem',style:`stroke:${c}`},g)}
+  mkEl('ellipse',{cx:x,cy:y,rx:6.5,ry:4.8,transform:`rotate(-20 ${x} ${y})`,class:'hd '+(e.d>=2?'open':''),style:e.d>=2?'':`fill:${c}`},g);
+  if([.75,1.5,3].includes(e.d))mkEl('circle',{cx:x+12,cy:y-(idx%2?0:5),r:1.8,class:'ink'},g);
+  const ty=e.h==='R'?135:168;
+  const hm=mkEl('g',{class:'hand-row'},g);e.handMarker=hm;
+  mkEl('circle',{cx:x,cy:ty,r:15,class:'hd hand-circle',style:`fill:${c}`},hm);
+  e.tabl=mkEl('text',{x:x,y:ty,class:'tabl'},hm);
+  setNoteText(e.tabl,e.n);
+  e.lyr=mkEl('text',{x:x,y:204,class:'ink lyr'},g);
+  e.lyr.textContent=e.l;
+ });
+ syncDisplayOptions();
+}
+lefty.onchange=()=>loadSong($('song').value);
+function loadSong(k){stop();document.querySelectorAll('.blk').forEach(b=>b.remove());sheet.innerHTML='';
+ cur=k;const S=getSong(k);TS=S.time;BAR=TS[0]*4/TS[1];COUNT=Math.ceil(BAR);$('song').value=k;syncDraftUI();$('ts').value=TS[0]+'/'+TS[1];
+ if(S.bpm){bpm=S.bpm;$('bpm').value=bpm;$('bpmv').textContent=bpm;edTempo.value=bpm;edTempoValue.textContent=bpm+' BPM'}
+ else{edTempo.value=bpm;edTempoValue.textContent=bpm+' BPM'}
+ let s=0;EV=[];PLAY_EV=[];
+ S.notes.forEach(([n,d,l,h])=>{
+  if(n==='r'){EV.push({isRest:true,d,l:l||'',s});}
+  else{
+   const playIdx=PLAY_EV.length;
+   const ev={isRest:false,n:IDX[n],d,l:l||'',s,hand:h,playIdx};
+   EV.push(ev);PLAY_EV.push(ev);
+  }
+  s+=d;
+ });
+ END=s;
+ PLAY_EV.forEach(e=>{const b=document.createElement('div');b.className='blk';b.style.left=(e.n*11.111+.6)+'%';b.style.width='9.9%';
+  b.style.height=(e.d*PPB-4)+'px';b.style.background=col(e.n);b.textContent=e.l;lanes.appendChild(b);e.el=b;
+  const c=document.createElement('div');c.className='chip';
+  const bEl=document.createElement('b');bEl.textContent=sheetNoteLabel(e.n);
+  const smEl=document.createElement('small');smEl.textContent=e.l;
+  c.append(bEl,smEl);sheet.appendChild(c);e.chip=c;e.chipB=bEl});
+ buildScore();
+ t=-COUNT;fired=-1;nextI=0;lastTick=-99;clearWrongPad();setPracticeFeedback('');st.textContent='Press Play for a 4-beat count-in.';render()}
+$('song').onchange=e=>loadSong(e.target.value);
+const LS='handpanSongs',TITLES={haenschen:'Hänschen klein',bruder:'Bruder Jakob'};
+const LIB={
+ode:`title: Ode to Joy
+time: 4/4
+tempo: 80
+E=Freu E=de F=schö G=ner | G=Göt F=ter E=fun D=ken | C=Toch C=ter D=aus E=E | E:1.5=ly D:0.5=si D:2=um |
+E=Wir E=be F=tre G=ten | G=feu F=er E=trun D=ken | C=Himm C=li D=sche E=dein | D:1.5=Hei C:0.5=lig C:2=tum`,
+entchen:`title: Alle meine Entchen
+time: 4/4
+tempo: 90
+C=Al D=le E=mei F=ne | G:2=Ent G:2=chen | A=schwim A=men A=auf A=dem | G:4=See |
+A=schwim A=men A=auf A=dem | G:4=See | F=Köpf F=chen F=in F=das | E:2=Was E:2=ser | D=Schwänz D=chen D=in D=die | C:4=Höh`,
+twinkle:`title: Twinkle, twinkle, little star
+time: 4/4
+tempo: 85
+C=Twin C=kle G=twin G=kle | A=lit A=tle G:2=star | F=how F=I E=won E=der | D=what D=you C:2=are |
+G=up G=a F=bove F=the | E=world E=so D:2=high | G=like G=a F=dia F=mond | E=in E=the D:2=sky |
+C=Twin C=kle G=twin G=kle | A=lit A=tle G:2=star | F=how F=I E=won E=der | D=what D=you C:2=are`,
+mary:`title: Mary had a little lamb
+time: 4/4
+tempo: 90
+E=Ma D=ry C=had D=a | E=lit E=tle E:2=lamb | D=lit D=tle D:2=lamb | E=lit G=tle G:2=lamb |
+E=Ma D=ry C=had D=a | E=lit E=tle E=lamb E=its | D=fleece D=was E=white D=as | C:4=snow`,
+clair:`title: Au clair de la lune
+time: 4/4
+tempo: 80
+C=Au C=clair C=de D=la | E:2=lu D:2=ne | C=mon E=a D=mi D=Pier | C:4=rot |
+C=Au C=clair C=de D=la | E:2=lu D:2=ne | C=mon E=a D=mi D=Pier | C:4=rot`,
+rowboat:`title: Row, row, row your boat
+time: 4/4
+tempo: 85
+C=Row C=row C:1.5=row D:0.5=your | E:1.5=boat D:0.5=gen E:1.5=tly F:0.5=down |
+G:2=the G:2=stream | A=Mer A=ri A=ly A=mer | G:2=ri G:2=ly G:2=mer |
+E=ri E=ly E=life C:2=is | G:1.5=but F:0.5=a E:1.5=dream D:0.5=of | C:4=life`,
+london:`title: London Bridge
+time: 4/4
+tempo: 85
+G:1.5=Lon A:0.5=don G=Bridge F=is | E=fal F=ling G:2=down |
+D:1.5=fal E:0.5=ling F:2=down | E:1.5=fal F:0.5=ling G:2=down |
+G:1.5=Lon A:0.5=don G=Bridge F=is | E=fal F=ling G:2=down |
+D=fal G:2=ling | E=down C:2=fair | C:4=la`,
+buns:`title: Hot Cross Buns
+time: 4/4
+tempo: 80
+E:2=Hot D:2=cross | C:4=buns |
+E:2=Hot D:2=cross | C:4=buns |
+C=Hot C=hot C=cross C=cross | D=buns D=buns D=cross D=cross |
+E:2=Hot D:2=cross | C:4=buns`,
+sheep:`title: Baa, baa, black sheep
+time: 4/4
+tempo: 85
+C=Baa C=baa G=black G=sheep | A=have A=you A=any G:2=wool |
+F=Yes F=sir F=yes F=sir | E=three E=bags D:2=full |
+G=One G=for G=the F=mas F=ter | E=and E=one E=for D:2=Dame |
+C=And C=one G=for G=the A=lit F=tle G=boy | E:2=that D:2=lives C:2=down | C:4=lane`,
+scale:`title: D Kurd scale, up and down
+time: 4/4
+tempo: 70
+D3 A3 Bb3 C4 | D4 E4 F4 G4 | A4 G4 F4 E4 | D4 C4 Bb3 A3 | D3:4`,
+waltz:`title: Waltz practice (3/4)
+time: 3/4
+tempo: 80
+C E G | G E C | D F A | A F D | E G A | G:2 E | D E F | C:3`,
+rocking:`title: Rocking practice (6/8)
+time: 6/8
+tempo: 70
+C:.5 E:.5 G:.5 E:.5 C:.5 E:.5 | D:.5 F:.5 A:.5 F:.5 D:.5 F:.5 | C:1.5 G:1.5 | C:3`,
+ding_pulse:`title: Ding anchor pulse
+time: 4/4
+tempo: 72
+D3:2 C4:2 | D3:2 D4:2 | D3:2 E4:2 | D3:2 D4:2 | D3:4`,
+ding_fifths:`title: Ding and fifths
+time: 4/4
+tempo: 75
+D3 A3 D4 A3 | D3 A3 E4 A3 | D3 A3 F4 A3 | D3 A3 E4 A3 | D3:4`,
+ding_thirds:`title: Ding and thirds
+time: 4/4
+tempo: 75
+D3 C4 D3 E4 | D3 F4 D3 E4 | D3 C4 D3 A3 | Bb3:2 A3:2 | D3:4`,
+ascending_steps:`title: Stepwise climb
+time: 4/4
+tempo: 80
+D3 A3 Bb3 C4 | D4 E4 F4 G4 | A4:2 G4:2 | F4:2 E4:2 | D4:4`,
+descending_steps:`title: Stepwise descent
+time: 4/4
+tempo: 80
+A4 G4 F4 E4 | D4 C4 Bb3 A3 | D3:2 A3:2 | Bb3:2 A3:2 | D3:4`,
+c_major_climb:`title: C4 to A4 ladder
+time: 4/4
+tempo: 82
+C4 D4 E4 F4 | G4 A4 G4 F4 | E4 F4 G4 A4 | G4:2 E4:2 | C4:4`,
+d_minor_pent:`title: D minor warmth
+time: 4/4
+tempo: 76
+D3 F4 E4 D4 | C4 D4 E4 F4 | A4 G4 F4 D4 | E4:2 C4:2 | D3:4`,
+bb_mood:`title: Bb3 moody step
+time: 4/4
+tempo: 74
+D3 A3 Bb3 A3 | G4 F4 E4 D4 | Bb3 C4 D4 E4 | F4:2 E4:2 | D3:4`,
+c_arp:`title: C major arpeggio wave
+time: 4/4
+tempo: 80
+C4 E4 G4 E4 | C4 E4 G4 A4 | G4 E4 C4 E4 | G4:2 E4:2 | C4:4`,
+d_arp:`title: D minor arpeggio wave
+time: 4/4
+tempo: 80
+D3 A3 D4 F4 | A4 F4 D4 A3 | D3 F4 A4 F4 | E4:2 D4:2 | D3:4`,
+f_arp:`title: F major arpeggio wave
+time: 4/4
+tempo: 80
+F4 A4 F4 C4 | F4 A4 G4 F4 | E4 C4 E4 G4 | F4:2 A4:2 | F4:4`,
+g_arp:`title: G minor arpeggio wave
+time: 4/4
+tempo: 80
+G4 Bb3 D4 G4 | A4 G4 D4 Bb3 | G4 D4 F4 G4 | A4:2 G4:2 | G4:4`,
+a_arp:`title: A minor arpeggio wave
+time: 4/4
+tempo: 80
+A3 E4 A4 E4 | C4 E4 A4 G4 | E4 C4 A3 E4 | C4:2 E4:2 | A3:4`,
+rolling_thirds:`title: Rolling thirds
+time: 4/4
+tempo: 84
+C4 E4 D4 F4 | E4 G4 F4 A4 | G4 E4 F4 D4 | E4 C4 D3:2 | D3:4`,
+neighbor_tones:`title: Neighbor tone dance
+time: 4/4
+tempo: 84
+D4 E4 D4 C4 | D4 Bb3 C4 D4 | E4 F4 E4 D4 | C4 D4 C4 A3 | D3:4`,
+pendulum_1:`title: Pendulum 1 (D3 - A4)
+time: 4/4
+tempo: 78
+D3 A4 D3 G4 | D3 F4 D3 E4 | D3 C4 D3 Bb3 | D3 A3 D3:2 | D3:4`,
+pendulum_2:`title: Pendulum 2 (C4 - G4)
+time: 4/4
+tempo: 82
+C4 G4 C4 F4 | C4 E4 C4 D4 | C4 E4 G4 A4 | G4 E4 D4 C4 | C4:4`,
+alternating_rl:`title: R-L alternating flow
+time: 4/4
+tempo: 86
+D4@R C4@L E4@R D4@L | F4@R E4@L G4@R F4@L | A4@R G4@L F4@R E4@L | D4@R C4@L D3@R:2 | D3@R:4`,
+double_r:`title: Right hand echo drill
+time: 4/4
+tempo: 84
+E4@R E4@L D4@R D4@L | C4@R C4@L D3@R A3@L | F4@R F4@L E4@R E4@L | D4@R C4@L D4@R:2 | D3@R:4`,
+double_l:`title: Left hand anchor drill
+time: 4/4
+tempo: 84
+C4@L E4@R C4@L F4@R | C4@L G4@R C4@L A4@R | C4@L G4@R C4@L E4@R | D4@L C4@R C4@L:2 | C4@L:4`,
+sync_pairs:`title: Two-note pairs
+time: 4/4
+tempo: 80
+D3:2 A3:2 | Bb3:2 C4:2 | D4:2 E4:2 | F4:2 G4:2 | A4:4`,
+dotted_march:`title: Dotted quarter march
+time: 4/4
+tempo: 82
+C4:1.5 D4:0.5 E4:1 C4:1 | G4:1.5 F4:0.5 E4:1 D4:1 | E4:1.5 F4:0.5 G4:1 E4:1 | D4:2 C4:2 | C4:4`,
+eighth_run:`title: Eighth note run
+time: 4/4
+tempo: 78
+C4:0.5 D4:0.5 E4:0.5 F4:0.5 G4:1 E4:1 | D4:0.5 E4:0.5 F4:0.5 G4:0.5 A4:1 G4:1 | F4:0.5 E4:0.5 D4:0.5 C4:0.5 D4:1 E4:1 | D4:2 C4:2 | C4:4`,
+half_calm:`title: Calm half-note breathing
+time: 4/4
+tempo: 66
+D3:2 F4:2 | E4:2 D4:2 | C4:2 D4:2 | E4:2 D4:2 | D3:4`,
+waltz_d:`title: D Kurd waltz (3/4)
+time: 3/4
+tempo: 82
+D3 F4 A4 | F4 D4 A3 | Bb3 D4 F4 | A3 C4 E4 | D3 F4 A4 | G4 F4 E4 | D4 C4 Bb3 | D3:3`,
+waltz_c:`title: C major waltz (3/4)
+time: 3/4
+tempo: 84
+C4 E4 G4 | A4 G4 E4 | F4 A4 C4 | G4 E4 C4 | D4 F4 A4 | G4 F4 D4 | E4 G4 E4 | C4:3`,
+waltz_moon:`title: Moonlit waltz (3/4)
+time: 3/4
+tempo: 76
+A3 E4 C4 | Bb3 F4 D4 | A3 E4 C4 | G4 E4 D4 | A3 E4 C4 | Bb3 F4 D4 | E4 D4 C4 | A3:3`,
+rocking_d:`title: D Kurd rocking (6/8)
+time: 6/8
+tempo: 74
+D3:0.5 A3:0.5 D4:0.5 A3:0.5 D3:0.5 F4:0.5 | E4:0.5 D4:0.5 C4:0.5 D4:0.5 E4:0.5 F4:0.5 | A4:1.5 G4:1.5 | F4:1.5 E4:1.5 | D3:3`,
+rocking_a:`title: A minor rocking (6/8)
+time: 6/8
+tempo: 76
+A3:0.5 E4:0.5 A4:0.5 E4:0.5 A3:0.5 C4:0.5 | E4:0.5 G4:0.5 A4:0.5 G4:0.5 E4:0.5 C4:0.5 | D4:1.5 E4:1.5 | C4:1.5 A3:1.5 | A3:3`,
+jig_step:`title: Gentle 6/8 step
+time: 6/8
+tempo: 80
+C4:0.5 D4:0.5 E4:0.5 G4:1.5 | F4:0.5 E4:0.5 D4:0.5 F4:1.5 | E4:0.5 D4:0.5 C4:0.5 E4:1.5 | D4:1.5 C4:1.5 | C4:3`,
+ostinato_dawn:`title: Dawn ostinato loop
+time: 4/4
+tempo: 84
+D3:0.5 F4:0.5 A4:0.5 F4:0.5 D3:0.5 E4:0.5 G4:0.5 E4:0.5 | D3:0.5 F4:0.5 A4:0.5 F4:0.5 C4:0.5 E4:0.5 G4:0.5 E4:0.5 | Bb3:0.5 D4:0.5 F4:0.5 D4:0.5 A3:0.5 C4:0.5 E4:0.5 C4:0.5 | D3:2 A3:2 | D3:4`,
+ostinato_river:`title: River flow loop
+time: 4/4
+tempo: 86
+C4:0.5 E4:0.5 G4:0.5 E4:0.5 A4:0.5 G4:0.5 E4:0.5 C4:0.5 | D4:0.5 F4:0.5 A4:0.5 F4:0.5 G4:0.5 F4:0.5 D4:0.5 Bb3:0.5 | C4:0.5 E4:0.5 G4:0.5 E4:0.5 F4:0.5 E4:0.5 D4:0.5 C4:0.5 | D4:2 C4:2 | C4:4`,
+ostinato_canyon:`title: Canyon echo loop
+time: 4/4
+tempo: 80
+D3:1 A4:1 G4:1 F4:1 | E4:1 D4:1 C4:1 D4:1 | Bb3:1 C4:1 D4:1 E4:1 | F4:2 E4:2 | D3:4`,
+ostinato_breeze:`title: Breeze fifths loop
+time: 4/4
+tempo: 82
+D3:1 A3:1 D4:1 A4:1 | C4:1 G4:1 E4:1 C4:1 | Bb3:1 F4:1 D4:1 Bb3:1 | A3:2 E4:2 | D3:4`,
+call_response_1:`title: Call and response 1
+time: 4/4
+tempo: 84
+D4:1 E4:1 F4:1 r:1 | A4:1 G4:1 F4:1 r:1 | E4:1 F4:1 G4:1 r:1 | D4:1 C4:1 D3:2 | D3:4`,
+call_response_2:`title: Call and response 2
+time: 4/4
+tempo: 84
+C4:1 E4:1 G4:1 r:1 | A4:1 G4:1 E4:1 r:1 | F4:1 A4:1 G4:1 r:1 | E4:1 D4:1 C4:2 | C4:4`,
+skip_up_down:`title: Skip up, step down
+time: 4/4
+tempo: 84
+C4 E4 G4 A4 | G4 F4 E4 D4 | D4 F4 A4 G4 | F4 E4 D4 C4 | C4:4`,
+skip_down_up:`title: Skip down, step up
+time: 4/4
+tempo: 84
+A4 F4 D4 C4 | D4 E4 F4 G4 | G4 E4 C4 D4 | E4 F4 G4 A4 | A4:4`,
+two_beat_walk:`title: Two-beat walking bass
+time: 4/4
+tempo: 86
+D3:2 A3:2 | Bb3:2 C4:2 | D4:2 C4:2 | Bb3:2 A3:2 | D3:4`,
+three_four_lullaby:`title: Gentle 3/4 lullaby
+time: 3/4
+tempo: 72
+D3:1 F4:1 E4:1 | D4:2 C4:1 | Bb3:1 D4:1 C4:1 | A3:3 | D3:1 F4:1 A4:1 | G4:2 F4:1 | E4:1 D4:1 C4:1 | D3:3`,
+yankee_simple:`title: Yankee Doodle (simple)
+time: 4/4
+tempo: 92
+C=Yan C=kee D=Doo E=dle | C=went E=to D=town C=a | E=ri E=ding F=on E=a | D=po C=ny |
+C=Yan C=kee D=Doo E=dle | C=keep E=it D=up E:2=Yan | D:2=kee | C=Doo D=dle E=dan F=dy | E=mind D=the C=mu | D=sic D=and E=the | C:2=step D:2=and | C:4=hand`,
+alouette_simple:`title: Alouette motif
+time: 4/4
+tempo: 88
+C:1.5=A D:0.5=lou E:1=et E:1=te | F:1.5=gen E:0.5=til D:1=le E:1=lou | F:1.5=et E:0.5=til D:1=le | C:2=A D:2=lou | A3:1=A C4:0.5=las D4:1=my E4:0.5=love | F4:1=you E4:0.5=do D4:1=me C4:0.5=wrong | A3:1=to C4:0.5=cas D4:1=t_me A3:0.5=off | C4:4=et`,
+kum_ba_yah:`title: Kumbaya (simple)
+time: 4/4
+tempo: 82
+C:1=Kum D:1=ba E:2=yah | E:1=my F:1=Lord G:2=kum | A:1=ba G:1=yah | E:2=Kum D:2=ba | C:1=yah D:1=my E:2=Lord | E:1=my F:1=Lord G:2=kum | A:1=ba G:1=yah | E:2=Kum D:2=ba | C:4=yah`,
+saints_simple:`title: When the Saints (simple)
+time: 4/4
+tempo: 92
+C=Oh E=when F=the G:3=saints | C=go E=march F=ing G:3=in | C=Oh E=when F=the G:2=saints E:2=go | C:2=march E:2=ing D:4=in |
+E=Oh E=when D=the C:3=saints | E:2=go G:2=march A:1=ing G:1=in | E:2=Oh E=when D=the C:2=saints E:2=go | D:2=march C:2=ing D:2=in C:2=to | C:4=heaven`,
+jingle_simple:`title: Jingle motif
+time: 4/4
+tempo: 94
+E=Jin E=gle E:2=bells | E=jin E=gle E:2=bells | E=jin G=gle C:1.5=all D:0.5=the | E:4=way |
+F=Oh F=what F:1.5=fun F:0.5=it | F=is E=to E=ride E:0.5=in E:0.5=a | G=one G=horse F=o D=pen | C:4=sleigh`,
+silent_simple:`title: Quiet carol phrase
+time: 3/4
+tempo: 72
+G:1.5=Si A:0.5=lent G=night | E:1.5=ho F:0.5=ly G:2=night | G:1.5=All F:0.5=is E:2=calm | D:1.5=all C:0.5=is A3:2=bright`,
+scarborough_simple:`title: Fair motif (3/4)
+time: 3/4
+tempo: 76
+D4:1=Are D4:1=you A3:1=go | C4:1.5=ing D4:0.5=to D4:1=Scar | A3:1=bor D4:1=ough E4:1=fair | D4:3=Pars`,
+greensleeves_simple:`title: Greensleeves motif (6/8)
+time: 6/8
+tempo: 76
+A3:1=A C4:0.5=las D4:1=my E4:0.5=love | F4:1=you E4:0.5=do D4:1=me C4:0.5=wrong | A3:1=to C4:0.5=cas D4:1=t_me A3:0.5=off | A3:1.5=dis A3:1.5=dain | A3:1=for C4:0.5=to D4:1=love E4:0.5=you`,
+house_rising_simple:`title: Rising house motif (6/8)
+time: 6/8
+tempo: 78
+A3:1=There A3:1=is A3:1=a | C4:1.5=house C4:1.5=in | E4:1.5=New E4:1.5=Or | A4:1.5=leans G4:1.5=they | E4:1.5=call G4:1.5=the | E4:1.5=Ri C4:1.5=sing | A3:3=Sun`,
+drunken_sailor_simple:`title: Sailor bounce (2/4)
+time: 2/4
+tempo: 96
+E4:0.5=What E4:0.5=shall E4:0.5=we E4:0.5=do | E4:0.5=with E4:0.5=a E4:0.5=drun E4:0.5=ken | E4:0.5=sai E4:0.5=lor | C4:0.5=ear E4:0.5=ly C4:1=in | D4:0.5=the D4:0.5=mor D4:0.5=ning D4:0.5=early`,
+skip_to_my_lou_simple:`title: Lou skip (2/4)
+time: 2/4
+tempo: 94
+G4:0.5=Flies G4:0.5=in G4:0.5=the G4:0.5=but | G4:0.5=ter G4:0.5=milk G4:1=Shoo | F4:0.5=fly F4:0.5=shoo F4:0.5=fly F4:0.5=shoo | F4:0.5=fly F4:0.5=shoo F4:1=Lou`,
+camptown_simple:`title: Doo-dah rhythm (4/4)
+time: 4/4
+tempo: 96
+G4:1=Camp G4:1=town G4:1=ra E4:1=ces | G4:1=sing G4:1=this G4:1=song E4:1=doo | D4:1=dah E4:1=doo D4:1=dah | G4:1=Camp G4:1=town G4:1=ra E4:1=ces | D4:1=all C4:1=the D4:1=doo C4:1=dah E4:1=day`,
+oh_susanna_simple:`title: Susanna leap (4/4)
+time: 4/4
+tempo: 92
+C4:0.5=I D4:0.5=come E4:1=from G4:1=A G4:1=la | A4:1=ba G4:1=ma E4:1=with C4:1=my | D4:1.5=ban E:0.5=jo E:1=on D4:1=my | D4:1=knee C4:1=I'm D4:2=goin'`,
+swanee_simple:`title: Way down motif (4/4)
+time: 4/4
+tempo: 88
+G4:1=Way G4:1=down E4:1=u G4:1=pon | A4:1=the G4:1=Swa E4:1=nee C4:1=ri | D4:1=ver E4:1=far F4:1=a G4:1=way | E:2=There's D4:2=where | C4:4=my`,
+clementine_simple:`title: Canyon ballad (3/4)
+time: 3/4
+tempo: 82
+C4:1=In C4:1=a C4:1=ca G4:1=ver | G4:1=n E4:1=and E4:1=a C4:1=can | E4:1=yon G4:1=ex E4:1=ca | D4:3=va`,
+my_bonnie_simple:`title: Bonnie wave (3/4)
+time: 3/4
+tempo: 82
+C4:0.5=My G4:1=bon A4:0.5=nie G4:0.5=lies E4:0.5=o | F4:1=ver E4:0.5=the D4:1=o C4:0.5=cean | D4:1=my E4:0.5=bon D4:1=nie C4:0.5=lies A3:0.5=o | G4:3=ver`,
+red_river_simple:`title: Valley glide (4/4)
+time: 4/4
+tempo: 80
+C4:1=From C4:1=this E4:1=val G4:1=ley | A4:2=they G4:1=say E4:1=you | G4:1=are G4:1=go E4:1=ing C4:1=a | D4:2=way E4:2=from | C4:4=here`,
+amazing_grace_simple:`title: Grace cadence (3/4)
+time: 3/4
+tempo: 72
+A3:1=A D4:2=ma | F4:1=zing D4:1=grace F4:1=how | E4:2=sweet D4:1=the | D4:3=sound`,
+auld_lang_syne_simple:`title: Old friend motif (4/4)
+time: 4/4
+tempo: 80
+D3:0.5=Should D4:1=auld D4:0.5=ac F4:1=quain F4:0.5=tance | E4:1=be D4:0.5=for D4:1=got E4:0.5=and | F4:1=ne E4:0.5=ver F4:1=brought A4:0.5=to | A4:3=mind`,
+tavern_drone:`title: D3 & A3 drone groove
+time: 4/4
+tempo: 78
+D3:1 A3:1 D3:1 A3:1 | D3:1 A3:1 Bb3:1 A3:1 | D3:1 A3:1 C4:1 A3:1 | D3:1 A3:1 D4:2 | D3:4`,
+bb_c_d_groove:`title: Low root walk
+time: 4/4
+tempo: 84
+D3:1 Bb3:1 C4:1 D4:1 | E4:1 D4:1 C4:1 Bb3:1 | A3:1 Bb3:1 C4:1 D4:1 | E4:1 F4:1 E4:1 D4:1 | D3:4`,
+octave_reach:`title: High to low reach
+time: 4/4
+tempo: 80
+A4:1 D3:1 G4:1 D3:1 | F4:1 D3:1 E4:1 D3:1 | D4:1 D3:1 C4:1 D3:1 | Bb3:1 A3:1 D3:2 | D3:4`,
+triad_bounce:`title: Triad bounce
+time: 4/4
+tempo: 88
+D4:0.5 F4:0.5 A4:0.5 F4:0.5 C4:0.5 E4:0.5 G4:0.5 E4:0.5 | Bb3:0.5 D4:0.5 F4:0.5 D4:0.5 A3:0.5 C4:0.5 E4:0.5 C4:0.5 | D3:2 A3:2 | D3:4`,
+scale_thirds_up:`title: Ascending thirds drill
+time: 4/4
+tempo: 84
+D3:1 Bb3:1 A3:1 C4:1 | Bb3:1 D4:1 C4:1 E4:1 | D4:1 F4:1 E4:1 G4:1 | F4:1 A4:1 G4:2 | D3:4`,
+scale_thirds_down:`title: Descending thirds drill
+time: 4/4
+tempo: 84
+A4:1 F4:1 G4:1 E4:1 | F4:1 D4:1 E4:1 C4:1 | D4:1 Bb3:1 C4:1 A3:1 | Bb3:1 D3:1 A3:2 | D3:4`,
+five_four_pulse:`title: Five-four meditative step (5/4)
+time: 5/4
+tempo: 78
+D3:1 A3:1 D4:1 F4:1 E4:1 | C4:1 E4:1 G4:1 F4:1 E4:1 | D4:1 C4:1 Bb3:1 A3:1 D3:1 | D3:5`,
+two_two_stride:`title: Cut-time stride (2/2)
+time: 2/2
+tempo: 88
+C4:1 G4:1 E4:1 G4:1 | D4:1 A4:1 F4:1 A4:1 | E4:1 G4:1 C4:1 E4:1 | D4:2 C4:2 | C4:4`,
+three_eight_flutter:`title: Light 3/8 flutter (3/8)
+time: 3/8
+tempo: 84
+E4:0.5 F4:0.5 G4:0.5 | A4:0.5 G4:0.5 F4:0.5 | E4:0.5 D4:0.5 C4:0.5 | D4:0.5 E4:0.5 C4:0.5 | C4:1.5`,
+twelve_eight_sway:`title: Twelve-eight sway (12/8)
+time: 12/8
+tempo: 74
+D3:0.5 F4:0.5 A4:0.5 F4:1.5 E4:0.5 D4:0.5 C4:0.5 D4:1.5 Bb3:0.5 C4:0.5 D4:0.5 A3:1.5 | D3:6`};
+let USER={},DRAFT=null;try{USER=JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){}
+const ed=$('ed'),err=$('err'),ins=$('ins');
+let edKey='haenschen',edBase='',edMode=null,edReturnKey='haenschen';
+let recordPreviewKey='';
+function syncDraftUI(){$('draftBadge').classList.toggle('hidden',!(cur==='draft'&&DRAFT));const d=$('del');d.disabled=!(edKey&&edKey.startsWith('u:'));d.title=d.disabled?'Open one of your saved songs (★) first':'Deletes the saved song that is open in the editor'}
+function markEd(k,clean=true){edKey=k;edBase=clean?ed.value:'';syncDraftUI()}
+function editorDirty(){return !ed.readOnly&&ed.value!==edBase}
+
+function persist(){try{localStorage.setItem(LS,JSON.stringify(USER))}catch(e){err.textContent='Couldn’t save in this browser.'}}
+function parse(txt){
+ const o={title:'My song',time:[4,4],bpm:0,notes:[]};
+ for(const raw of txt.split('\n')){
+  const line=raw.replace(/#.*/,'').trim();if(!line)continue;
+  const h=line.match(/^(title|time|tempo)\s*:\s*(.+)$/i);
+  if(h){const k=h[1].toLowerCase(),v=h[2].trim();
+   if(k==='title')o.title=v;
+   else if(k==='tempo')o.bpm=Math.min(140,Math.max(40,+v||70));
+   else{const m=v.match(/^(\d+)\s*\/\s*(\d+)$/);if(!m||+m[1]<1||![1,2,4,8,16].includes(+m[2]))throw Error('The time signature should look like 3/4 or 6/8.');o.time=[+m[1],+m[2]]}
+   continue}
+  for(const w of line.replace(/\|/g,' ').split(/\s+/).filter(Boolean)){
+   let m=w.match(/^r(?::([0-9.]+))?$/i);
+   if(m){o.notes.push(['r',+(m[1]||1),'']);continue}
+   m=w.match(/^([A-G])(b?)(\d?)(?::([0-9.]+))?(?:@([LRlr]))?(?:=(.*))?$/);
+   if(!m)throw Error('Can’t read “'+w+'”.');
+   const id=m[1]+m[2]+(m[3]||'4'),d=+(m[4]||1);
+   if(!(id in IDX))throw Error(id+' isn’t on this handpan. Available: '+NOTES.map(n=>n.id).join(' '));
+   if(!(d>0))throw Error('Bad length in “'+w+'”.');
+   o.notes.push([id,d,m[6]||'',m[5]?m[5].toUpperCase():'']);
+  }}
+ if(!o.notes.some(n=>n[0]!=='r'))throw Error('No notes found.');
+ return o}
+
+function renderEditorStaff(txt){
+ edStaffWrap.classList.toggle('hidden',!edFullStaff.checked);
+ if(!edFullStaff.checked)return;
+ while(editorStaff.firstChild)editorStaff.removeChild(editorStaff.firstChild);
+ let parsed;
+ try{parsed=parse(typeof txt==='string'?txt:ed.value)}catch(e){
+  const w=560;
+  editorStaff.setAttribute('viewBox','0 0 '+w+' 90');
+  editorStaff.setAttribute('width',String(w));
+  editorStaff.setAttribute('height','90');
+  editorStaff.setAttribute('style','width:100%;height:auto;max-width:none');
+  mkEl('text',{x:16,y:45,class:'ink note'},editorStaff).textContent='Fix editor syntax to preview all edited notes.';
+  return;
+ }
+ const barLen=parsed.time[0]*4/parsed.time[1];
+ const measuresPerRow=4;
+ const rowBeats=barLen*measuresPerRow;
+ let pos=0,pv=lefty.checked?'R':'L';
+ const items=[];
+ parsed.notes.forEach(([n,d,l,h])=>{
+  if(n==='r'){items.push({isRest:true,d,l:l||'',s:pos});}
+  else{
+   const hand=h||(pv==='R'?'L':'R');
+   pv=hand;
+   items.push({isRest:false,n:IDX[n],d,l:l||'',s:pos,h:hand});
+  }
+  pos+=d;
+ });
+ const totalMeasures=Math.max(1,Math.ceil(Math.max(pos-1e-6,0)/barLen));
+ const numRows=Math.max(1,Math.ceil(totalMeasures/measuresPerRow));
+ const startX=92;
+ const rowH=240;
+ const edPPB=60;
+ const w=Math.ceil(startX+rowBeats*edPPB+36);
+ const totalH=numRows*rowH+12;
+ editorStaff.setAttribute('viewBox','0 0 '+w+' '+totalH);
+ editorStaff.setAttribute('width',String(w));
+ editorStaff.setAttribute('height',String(totalH));
+ editorStaff.setAttribute('style','width:100%;height:auto;max-width:none');
+
+ const useColors=staffColors.checked;
+
+ for(let r=0;r<numRows;r++){
+  const oy=r*rowH+8;
+  const rStart=r*rowBeats;
+  const rEnd=rStart+rowBeats;
+  const measuresInRow=Math.min(measuresPerRow,totalMeasures-r*measuresPerRow);
+
+  [20,30,40,50,60].forEach(dy=>mkEl('line',{x1:6,x2:startX+measuresInRow*barLen*edPPB-16,y1:oy+dy,y2:oy+dy,class:'stf'},editorStaff));
+  mkEl('path',{d:`M18 ${oy+76} C18 ${oy+83} 27 ${oy+83} 26 ${oy+74} L29 ${oy+18} C30 ${oy+6} 40 ${oy+4} 38 ${oy+14} C36 ${oy+26} 20 ${oy+33} 20 ${oy+46} C20 ${oy+59} 38 ${oy+59} 38 ${oy+47} C38 ${oy+37} 26 ${oy+37} 25 ${oy+46} C24 ${oy+52} 31 ${oy+55} 33 ${oy+49}`,class:'clef'},editorStaff);
+  mkEl('text',{x:28,y:oy+89,class:'ink octave8'},editorStaff).textContent='8';
+  mkEl('text',{x:56,y:oy+40,class:'ink ts'},editorStaff).textContent=String(parsed.time[0]);
+  mkEl('text',{x:56,y:oy+60,class:'ink ts'},editorStaff).textContent=String(parsed.time[1]);
+
+  [150,185].forEach((dy,i)=>{
+   mkEl('line',{x1:6,x2:startX+measuresInRow*barLen*edPPB-16,y1:oy+dy,y2:oy+dy,class:'stf'},editorStaff);
+   mkEl('text',{x:36,y:oy+dy,class:'ink rowl'},editorStaff).textContent=i?'L':'R';
+  });
+
+  for(let m=0;m<measuresInRow;m++){
+   const bx=startX+m*barLen*edPPB-16;
+   mkEl('line',{x1:bx,x2:bx,y1:oy+20,y2:oy+60,class:'stf'},editorStaff);
+  }
+  const endBarX=startX+measuresInRow*barLen*edPPB-16;
+  const isFinalRow=(r===numRows-1);
+  mkEl('line',{x1:endBarX,x2:endBarX,y1:oy+20,y2:oy+60,class:'stf',style:isFinalRow?'stroke-width:3':''},editorStaff);
+
+  items.forEach(e=>{
+   if(e.s<rStart-1e-6||e.s>=rEnd-1e-6)return;
+   const x=startX+(e.s-rStart)*edPPB,g=mkEl('g',{},editorStaff);
+   if(e.isRest){
+    const rc='hsl(25 18% 52%)';
+    const rg=mkEl('g',{transform:`translate(0 ${oy})`},g);
+    drawRestGlyph(rg,x,e.d,useColors?rc:'var(--fg)');
+    if(e.l){const lt=mkEl('text',{x,y:oy+224,class:'ink lyr'},g);lt.textContent=e.l}
+    return;
+   }
+   const id=NOTES[e.n].id,idx=stepIdx(id,true),y=oy+60-idx*5,c=col(e.n),sc=useColors?c:'var(--fg)';
+   for(let k=-2;k>=idx;k-=2){const yy=oy+60-k*5;mkEl('line',{x1:x-11,x2:x+11,y1:yy,y2:yy,class:'stf led',style:`stroke:${sc}`},g)}
+   for(let k=6;k<=idx;k+=2){const yy=oy+60-k*5;mkEl('line',{x1:x-11,x2:x+11,y1:yy,y2:yy,class:'stf led',style:`stroke:${sc}`},g)}
+   if(id.includes('b'))mkEl('text',{x:x-19,y:y+5,'font-size':17,class:'ink'},g).textContent='♭';
+   const up=idx<4;
+   if(e.d<4){
+    const sx=up?x+6:x-6,ey=up?y-32:y+32;
+    mkEl('line',{x1:sx,x2:sx,y1:y,y2:ey,class:'stf stem',style:`stroke:${sc}`},g);
+    if(e.d<1)mkEl('path',{d:`M${sx} ${ey} q10 ${up?8:-8} 6 ${up?20:-20}`,fill:'none',class:'stf stem',style:`stroke:${sc}`},g);
+   }
+   mkEl('ellipse',{cx:x,cy:y,rx:6.5,ry:4.8,transform:`rotate(-20 ${x} ${y})`,class:'hd '+(e.d>=2?'open':''),style:e.d>=2?'':`fill:${sc}`},g);
+   if([.75,1.5,3].includes(e.d))mkEl('circle',{cx:x+12,cy:y-(idx%2?0:5),r:1.8,class:'ink'},g);
+
+   const ty=oy+(e.h==='R'?150:185);
+   mkEl('circle',{cx:x,cy:ty,r:15,class:'hd hand-circle',style:`fill:${useColors?c:'var(--card)'}`},g);
+   const tl=mkEl('text',{x,y:ty,class:'tabl'},g);
+   setNoteText(tl,e.n);styleTabText(tl,e.n,useColors);
+   if(e.l){const lt=mkEl('text',{x,y:oy+224,class:'ink lyr'},g);lt.textContent=e.l}
+  });
+ }
+}
+
+
+function insertEditorText(text){
+ const a=ed.selectionStart??ed.value.length,b=ed.selectionEnd??a;
+ ed.setRangeText(text,a,b,'end');
+ ed.dispatchEvent(new Event('input',{bubbles:true}));
+}
+function notesStartPosition(text){
+ const lines=text.split('\n');let pos=0,seenHeader=false;
+ for(const line of lines){
+  const isHeader=/^(title|time|tempo)\s*:/i.test(line.trim());
+  if(isHeader){seenHeader=true;pos+=line.length+1;continue;}
+  if(seenHeader&&line.trim()===''){pos+=line.length+1;continue;}
+  break;
+ }
+ return pos;
+}
+function setEditorEditable(on){
+ ed.readOnly=!on;
+ if(!on)edMode=null;
+ $('editHint').classList.toggle('hidden',!on);
+ $('editSong').disabled=on;
+ $('newSong').disabled=scoreRecording||on;
+ $('apply').disabled=!on;
+ $('rest').disabled=!on;
+ $('save').disabled=!on;
+ $('dl').disabled=!on;
+ $('ts').disabled=!on;
+ $('dur').disabled=!on;
+ edTempo.disabled=!on;
+ ins.disabled=!on||scoreRecording;
+ micRecordMode.disabled=!on||scoreRecording;
+ if(!on){micRecordMode.checked=false;ins.checked=false}
+ syncModeButtons();
+ syncRecordControls(true);
+}
+function syncModeButtons(){
+ const m=edMode;
+ $('newSong').classList.toggle('hidden',m==='edit');
+ $('editSong').classList.toggle('hidden',m==='new');
+ $('newSong').classList.toggle('active-mode',m==='new');
+ $('editSong').classList.toggle('active-mode',m==='edit');
+ $('doneEdit').classList.toggle('hidden',!m);
+ $('micRow').classList.toggle('hidden',!m);$('micRow').style.display=m?'flex':'';
+}
+function syncRecordControls(msg){
+ const editing=!ed.readOnly||scoreRecording,enabled=editing&&micRecordMode.checked;
+ recordBtn.classList.toggle('hidden',!enabled||scoreRecording);
+ stopRecordBtn.classList.toggle('hidden',!scoreRecording);
+ recordMeter.classList.toggle('hidden',!scoreRecording);
+ $('micNote').classList.toggle('hidden',!enabled);
+ $('recLimit').classList.toggle('hidden',!enabled||scoreRecording);
+ if(msg===true&&!scoreRecording)recordStatus.textContent=!editing?'':!enabled?'Tick “Enable microphone…” to show the Record button.':'Microphone is ready. Press Record when you are ready to play.';
+}
+let recordStarting=false;
+function lockForRecording(on){
+ [$('doneEdit'),$('play'),$('restart'),wait,useMic,$('bpm'),$('song'),tuningSel,$('newSong'),$('editSong'),$('open'),$('del'),$('apply'),$('save'),$('dl'),$('rest'),$('ts'),$('dur'),edTempo,micRecordMode,ins].forEach(x=>x.disabled=on);
+ if(on){ed.readOnly=true;return}
+ setEditorEditable(true);syncDraftUI();
+}
+function quantizeBeats(seconds){
+ const beatSeconds=60/Math.max(40,Math.min(140,bpm));
+ return Math.max(.5,Math.round((seconds/beatSeconds)*2)/2);
+}
+function appendRecordedToken(token){
+ recordTokens.push(token);
+}
+function finishActiveRecordedNote(endTime){
+ if(!recordActive)return;
+ const start=recordActive.start;
+ const end=Math.max(start+120,Math.min(endTime,recordActive.lastSeen+220));
+ const beatSeconds=60/Math.max(40,Math.min(140,bpm));
+ const gap=recordLastEnd===null?0:Math.max(0,start-recordLastEnd);
+ if(gap>beatSeconds*.28){
+  const restBeats=quantizeBeats(gap/1000);
+  appendRecordedToken('r'+(restBeats===1?'':':'+restBeats));
+ }
+ const duration=quantizeBeats((end-start)/1000);
+ const note=NOTES[recordActive.note].id;
+ appendRecordedToken(note+(duration===1?'':':'+duration));
+ recordLastEnd=end;
+ recordActive=null;
+}
+function updateRecordMeter(){
+ if(!micAnalyser||!micBuffer)return;
+ micAnalyser.getFloatTimeDomainData(micBuffer);
+ let sum=0;for(let i=0;i<2048;i++)sum+=micBuffer[i]*micBuffer[i];
+ const rms=Math.sqrt(sum/2048);
+ recordMeterFill.style.width=Math.max(0,Math.min(100,Math.round(rms*650)))+'%';
+}
+function provisionalTokens(){
+ if(!recordActive)return [];
+ const a=recordActive,out=[],beatSeconds=60/Math.max(40,Math.min(140,bpm));
+ const gap=recordLastEnd===null?0:Math.max(0,a.start-recordLastEnd);
+ if(gap>beatSeconds*.28){const rb=quantizeBeats(gap/1000);out.push('r'+(rb===1?'':':'+rb))}
+ const dur=quantizeBeats((Math.max(a.start+120,a.lastSeen)-a.start)/1000);
+ out.push(NOTES[a.note].id+(dur===1?'':':'+dur));
+ return out;
+}
+function updateRecordPreview(){
+ if(!scoreRecording||!edFullStaff.checked)return;
+ const prov=provisionalTokens(),key=recordTokens.length+'|'+prov.join(',');
+ if(key===recordPreviewKey)return;
+ recordPreviewKey=key;
+ const toks=recordTokens.concat(prov),v=ed.value,pre=v.slice(0,recordInsertStart);
+ renderEditorStaff(pre+(pre&&!/\s$/.test(pre)?' ':'')+toks.join(' ')+(toks.length?' ':'')+v.slice(recordInsertEnd));
+ if(recordInsertEnd>=v.length)edStaffWrap.scrollTop=edStaffWrap.scrollHeight;
+}
+function recordScoreFrame(now){
+ if(!scoreRecording)return;
+ if(now-recordStart>=RECORD_LIMIT_MS){stopScoreRecording(true);return;}
+ if(now-recordPollAt>=75){
+  recordPollAt=now;
+  const heard=detectMicNote(true);
+  if(heard!==null){
+   if(recordActive&&recordActive.note===heard){recordActive.lastSeen=now;}
+   else{
+    if(recordActive)finishActiveRecordedNote(recordActive.lastSeen);
+    recordActive={note:heard,start:now,lastSeen:now};
+    flash(heard);
+   }
+  }else if(recordActive&&now-recordActive.lastSeen>260){
+   finishActiveRecordedNote(recordActive.lastSeen);
+  }
+  updateRecordMeter();updateRecordPreview();
+  const elapsed=Math.floor((now-recordStart)/1000);
+  const remaining=Math.max(0,Math.ceil((RECORD_LIMIT_MS-(now-recordStart))/1000));
+  recordStatus.textContent='Recording '+Math.floor(elapsed/60)+':'+String(elapsed%60).padStart(2,'0')+' · '+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')+' remaining (10-minute maximum)';
+ }
+ recordRaf=requestAnimationFrame(recordScoreFrame);
+}
+async function startScoreRecording(){
+ if(scoreRecording||recordStarting)return;
+ if(ed.readOnly){recordStatus.textContent='Press “Create new song” or “Edit current song” first.';return;}
+ if(!micRecordMode.checked){recordStatus.textContent='Enable microphone recording first.';return;}
+ if(playing)stop();
+ recordStarting=true;recordBtn.disabled=true;
+ try{await startMicrophone()}catch(e){recordStarting=false;recordBtn.disabled=false;recordStatus.textContent='Microphone unavailable: '+(e.message||'permission denied');return;}
+ recordStarting=false;
+ if(ed.readOnly||!micRecordMode.checked){stopMicrophone();recordBtn.disabled=false;return}
+ scoreRecording=true;recordStart=performance.now();recordPollAt=0;recordActive=null;recordLastEnd=null;recordTokens=[];
+ recordInsertStart=ed.selectionStart??ed.value.length;recordInsertEnd=ed.selectionEnd??recordInsertStart;
+ if(recordInsertStart<notesStartPosition(ed.value))recordInsertStart=recordInsertEnd=ed.value.length;
+ lockForRecording(true);stopRecordBtn.disabled=false;recordMeter.classList.remove('hidden');
+ recordStatus.textContent='Recording 0:00 · 10:00 remaining (10-minute maximum)';
+ syncRecordControls();recordPreviewKey='';
+ recordRaf=requestAnimationFrame(recordScoreFrame);
+}
+function stopScoreRecording(limitReached=false){
+ if(!scoreRecording)return;
+ scoreRecording=false;cancelAnimationFrame(recordRaf);
+ if(recordActive)finishActiveRecordedNote(recordActive.lastSeen);
+ stopMicrophone();
+ lockForRecording(false);recordBtn.disabled=false;stopRecordBtn.disabled=true;recordMeterFill.style.width='0%';recordMeter.classList.add('hidden');
+ if(recordTokens.length){
+  const _pre=ed.value.slice(0,recordInsertStart);const text=(_pre&&!/\s$/.test(_pre)?' ':'')+recordTokens.join(' ')+' ';
+  ed.focus();ed.setRangeText(text,recordInsertStart,recordInsertEnd,'end');
+  ed.dispatchEvent(new Event('input',{bubbles:true}));
+  renderEditorStaff();
+  recordStatus.textContent=(limitReached?'10-minute limit reached. ':'Recording stopped. ')+recordTokens.filter(x=>!x.startsWith('r')).length+' notes captured.';
+  const saveIt=confirm('Your handpan recording is ready. Save it to “my songs” in this browser and also download a .txt file?');
+  if(saveIt)saveRecordedSong();
+ }else recordStatus.textContent=limitReached?'10-minute limit reached. No notes were detected.':'No notes were detected. Try again with the microphone closer to your handpan.';
+ recordTokens=[];recordPreviewKey='';
+ syncRecordControls();
+}
+function saveRecordedSong(){
+ let name=prompt('Name your recorded song:',recordTitle);
+ if(name===null)return;
+ name=name.replace(/[\\r\\n]+/g,' ').trim()||'My handpan recording';
+ let text=ed.value;
+ if(/^title\s*:/mi.test(text))text=text.replace(/^title\s*:.*$/mi,'title: '+name);
+ else text='title: '+name+'\n'+text;
+ ed.value=text;
+ try{DRAFT=parse(text)}catch(e){recordStatus.textContent='Could not save: '+e.message;return;}
+ let id=name.replace(/[^\w]+/g,'_').slice(0,30)||'recording',base=id,n=2;
+ while(USER[id])id=base+'_'+n++;
+ USER[id]={title:name,text};
+ persist();fillSongs('u:'+id);loadSong('u:'+id);ed.value=text;DRAFT=null;markEd('u:'+id);renderEditorStaff();
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name.replace(/[^\w-]+/g,'_')+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ recordStatus.textContent='Saved to this browser and downloaded as a .txt file.';
+}
+$('newSong').onclick=()=>{
+ if(scoreRecording)stopScoreRecording();
+ const ts=$('ts').value;
+ recordTitle='My handpan recording';
+ ed.value='title: '+recordTitle+'\ntime: '+ts+'\ntempo: '+bpm+'\n\n';
+ edReturnKey=edKey||(cur!=='draft'?cur:edReturnKey);edMode='new';DRAFT=null;markEd(null);setEditorEditable(true);micRecordMode.checked=false;ins.checked=false;syncRecordControls(true);
+ ed.focus();ed.setSelectionRange(ed.value.length,ed.value.length);renderEditorStaff();
+};
+$('editSong').onclick=()=>{
+ if(scoreRecording)return;
+ edReturnKey=edKey||(cur!=='draft'?cur:edReturnKey);edMode='edit';setEditorEditable(true);ed.focus();
+ const pos=ed.selectionStart??ed.value.length;
+ if(pos<notesStartPosition(ed.value))ed.setSelectionRange(ed.value.length,ed.value.length);
+ recordStatus.textContent='Editing enabled. Place the cursor in the note listing where you want to add notes.';
+};
+micRecordMode.onchange=()=>{
+ if(micRecordMode.checked){ins.checked=false;recordTitle='My handpan recording';}
+ syncRecordControls(true);
+};
+ins.onchange=()=>{
+ if(ins.checked){micRecordMode.checked=false;stopMicrophone();}
+ syncRecordControls(true);
+};
+$('doneEdit').onclick=()=>{
+ if(scoreRecording)return;
+ if(editorDirty()&&!confirm('Discard the unsaved changes in the editor? Press Cancel, then use “Save to my songs” or “Download .txt” to keep them.'))return;
+ let k=edKey||edReturnKey;
+ if(!k||(k.startsWith('u:')&&!USER[k.slice(2)]))k='haenschen';
+ DRAFT=null;fillSongs(k);loadSong(k);ed.value=toText(k);renderEditorStaff();setEditorEditable(false);markEd(k);
+};
+recordBtn.onclick=startScoreRecording;
+stopRecordBtn.onclick=()=>stopScoreRecording(false);
+
+edFullStaff.onchange=renderEditorStaff;
+ed.addEventListener('input',()=>{if(edFullStaff.checked)renderEditorStaff()});
+
+function getSong(k){if(k==='draft')return DRAFT;if(LIB[k])return parse(LIB[k]);if(k.startsWith('u:'))return parse(USER[k.slice(2)].text);return{title:TITLES[k],time:[4,4],bpm:0,notes:SONGS[k]}}
+function toText(k){const S=getSong(k),b=S.time[0]*4/S.time[1];let s=0,nxt=b,out='';
+ S.notes.forEach(([n,d,l,hd])=>{while(s>=nxt-1e-6){out+='|\n';nxt+=b}out+=n+(d!==1?':'+d:'')+(hd?'@'+hd:'')+(l?'='+l:'')+' ';s+=d});
+ return 'title: '+S.title+'\ntime: '+S.time[0]+'/'+S.time[1]+'\ntempo: '+(S.bpm||bpm)+'\n\n'+out.trim()+'\n'}
+function fillSongs(sel){
+ const o=[['haenschen','Hänschen klein'],['bruder','Bruder Jakob']];
+ Object.keys(LIB).forEach(k=>{try{o.push([k,parse(LIB[k]).title])}catch(e){console.warn('Skipping song',k,e)}});
+ Object.keys(USER).forEach(k=>{try{o.push(['u:'+k,'★ '+USER[k].title])}catch(e){console.warn('Skipping user song',k,e)}});
+  const s=$('song');s.textContent='';o.forEach(([v,n])=>{const e=document.createElement('option');e.value=v;e.textContent=n;s.appendChild(e)});s.value=sel;if(sel==='draft')s.selectedIndex=-1;
+}
+function apply(){err.textContent='';try{DRAFT=parse(ed.value)}catch(e){err.textContent=e.message;renderEditorStaff();return false}fillSongs('draft');loadSong('draft');renderEditorStaff();return true}
+$('song').onchange=e=>{const k=e.target.value;
+ if(scoreRecording){recordStatus.textContent='Stop recording before changing songs.';fillSongs(cur);return}
+ if(editorDirty()&&!confirm('Discard the unsaved changes in the editor? Press Cancel, then use “Save to my songs” or “Download .txt” to keep them.')){fillSongs(cur);return}
+ loadSong(k);ed.value=toText(k);renderEditorStaff();setEditorEditable(false);markEd(k)};
+$('apply').onclick=()=>{if(ed.readOnly)return;apply()};
+$('rest').onclick=()=>{if(ed.readOnly)return;const d=$('dur').value;insertEditorText('r'+(d==='1'?'':':'+d)+' ');renderEditorStaff()};
+$('ts').onchange=e=>{const v=e.target.value;let x=ed.value;
+ x=/^time\s*:/mi.test(x)?x.replace(/^time\s*:.*$/mi,'time: '+v):'time: '+v+'\n'+x;ed.value=x;apply()};
+$('save').onclick=()=>{if(ed.readOnly||!apply())return;const id=DRAFT.title.replace(/[^\w]+/g,'_').slice(0,30)||'song';USER[id]={title:DRAFT.title,text:ed.value};persist();fillSongs('u:'+id);loadSong('u:'+id);DRAFT=null;markEd('u:'+id)};
+$('del').onclick=()=>{if(!edKey||!edKey.startsWith('u:')||!USER[edKey.slice(2)])return;
+ const id=edKey.slice(2);if(!confirm('Delete the saved song “'+USER[id].title+'”? This cannot be undone.'))return;
+ delete USER[id];persist();fillSongs('haenschen');loadSong('haenschen');ed.value=toText('haenschen');renderEditorStaff();setEditorEditable(false);markEd('haenschen')};
+$('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ed.value],{type:'text/plain'}));a.download=((ed.value.match(/^\s*title\s*:\s*(.+)$/mi)||[])[1]||'song').trim().replace(/[^\w-]+/g,'_')+'.txt';a.click();edBase=ed.value};
+$('open').onclick=()=>$('file').click();
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(x=>{ed.value=x;edReturnKey=edKey||(cur!=='draft'?cur:edReturnKey);edMode='new';setEditorEditable(true);markEd(null,false);apply()});e.target.value=''};
+fillSongs('haenschen');loadSong('haenschen');ed.value=toText('haenschen');markEd('haenschen');renderEditorStaff();syncPracticeControls();
+setEditorEditable(false);syncRecordControls();
+</script>
+</body>
+</html>
