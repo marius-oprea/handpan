@@ -1542,7 +1542,7 @@ $('editSong').onclick=()=>{
  edReturnKey=edKey||(cur!=='draft'?cur:edReturnKey);edMode='edit';setEditorEditable(true);ed.focus();
  const pos=ed.selectionStart??ed.value.length;
  if(pos<notesStartPosition(ed.value))ed.setSelectionRange(ed.value.length,ed.value.length);
- recordStatus.textContent='Editing enabled. Place the cursor in the note listing where you want to add notes.';
+ //recordStatus.textContent='Editing enabled. Place the cursor in the note listing where you want to add notes.';
 };
 micRecordMode.onchange=()=>{
  if(micRecordMode.checked){ins.checked=false;recordTitle='My handpan recording';}
