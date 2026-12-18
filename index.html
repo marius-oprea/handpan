@@ -561,13 +561,13 @@ const cp=mkEl('clipPath',{id:'sc'},mkEl('defs',{},score));const cpRect=mkEl('rec
 const tempoMarkEl=mkEl('text',{x:80,y:2,class:'tempo-mark'},score);
 tempoMarkEl.textContent=tempoMarkingText(bpm);
 const handStaffGroup=mkEl('g',{class:'hand-row'},score);
-[135,168].forEach((y,i)=>{mkEl('line',{x1:6,x2:SW-6,y1:y,y2:y,class:'stf'},handStaffGroup);mkEl('text',{x:36,y:y,class:'ink rowl'},handStaffGroup).textContent=i?'L':'R'});
+[163,196].forEach((y,i)=>{mkEl('line',{x1:6,x2:SW-6,y1:y,y2:y,class:'stf'},handStaffGroup);mkEl('text',{x:36,y:y,class:'ink rowl'},handStaffGroup).textContent=i?'L':'R'});
 mkEl('path',{d:'M18 76 C18 83 27 83 26 74 L29 18 C30 6 40 4 38 14 C36 26 20 33 20 46 C20 59 38 59 38 47 C38 37 26 37 25 46 C24 52 31 55 33 49',class:'clef',transform:'translate(0 16)'},score);
 const octave8Label=mkEl('text',{x:28,y:105,class:'ink octave8'},score);
 octave8Label.textContent='8';
 const tsT=['4','4'].map((n,i)=>{const e=mkEl('text',{x:60,y:i?76:56,class:'ink ts'},score);e.textContent=n;return e});
 const gm=mkEl('g',{},mkEl('g',{'clip-path':'url(#sc)'},score));
-const phLine=mkEl('line',{x1:PX,x2:PX,y1:8,y2:196,class:'ph'},score);
+const phLine=mkEl('line',{x1:PX,x2:PX,y1:8,y2:224,class:'ph'},score);
 
 function seekScoreToBeat(beat){
  const maxBeat=Math.max(0,END);
@@ -650,7 +650,7 @@ function syncDisplayOptions(){
  octave8Label.classList.toggle('hidden',!is8vb);
  handStaffGroup.classList.toggle('hidden',!showHand);
  $('numNotesLabel').classList.toggle('hidden',!showHand);
- const h=showHand?214:110;
+ const h=showHand?242:110;
  score.setAttribute('viewBox','0 -10 '+SW+' '+(h+10));
  cpRect.setAttribute('height',String(h+48));
  phLine.setAttribute('y2',String(h-2));
@@ -664,7 +664,7 @@ function syncDisplayOptions(){
   const c=e.isRest?'hsl(25 18% 52%)':col(e.n);
   if(e.tabl){setNoteText(e.tabl,e.n);styleTabText(e.tabl,e.n,useColors)}
   if(e.handMarker)e.handMarker.classList.toggle('hidden',!showHand);
-  if(e.lyr)e.lyr.setAttribute('y',String(showHand?204:102));
+  if(e.lyr)e.lyr.setAttribute('y',String(showHand?232:102));
   if(e.g){
    e.g.querySelectorAll('.led,.stem,.rest-stem').forEach(el=>{el.style.stroke=useColors?c:'var(--fg)'});
    e.g.querySelectorAll('.hd:not(.open),.rest-glyph').forEach(el=>{el.style.fill=useColors?c:'var(--fg)'});
@@ -702,7 +702,7 @@ function buildScore(){
   const x=e.s*PPBH,g=mkEl('g',{class:'n'},gm);e.g=g;
   if(e.isRest){
    const rg=mkEl('g',{transform:'translate(0 16)'},g);drawRestGlyph(rg,x,e.d,'hsl(25 18% 52%)');
-   if(e.l){e.lyr=mkEl('text',{x:x,y:204,class:'ink lyr'},g);e.lyr.textContent=e.l}
+   if(e.l){e.lyr=mkEl('text',{x:x,y:232,class:'ink lyr'},g);e.lyr.textContent=e.l}
    return;
   }
   const id=NOTES[e.n].id,idx=stepIdx(id),y=76-idx*5,c=col(e.n);
@@ -714,12 +714,12 @@ function buildScore(){
    if(e.d<1)mkEl('path',{d:`M${sx} ${ey} q10 ${up?8:-8} 6 ${up?20:-20}`,fill:'none',class:'stf stem',style:`stroke:${c}`},g)}
   mkEl('ellipse',{cx:x,cy:y,rx:6.5,ry:4.8,transform:`rotate(-20 ${x} ${y})`,class:'hd '+(e.d>=2?'open':''),style:e.d>=2?'':`fill:${c}`},g);
   if([.75,1.5,3].includes(e.d))mkEl('circle',{cx:x+12,cy:y-(idx%2?0:5),r:1.8,class:'ink'},g);
-  const ty=e.h==='R'?135:168;
+  const ty=e.h==='R'?163:196;
   const hm=mkEl('g',{class:'hand-row'},g);e.handMarker=hm;
   mkEl('circle',{cx:x,cy:ty,r:15,class:'hd hand-circle',style:`fill:${c}`},hm);
   e.tabl=mkEl('text',{x:x,y:ty,class:'tabl'},hm);
   setNoteText(e.tabl,e.n);
-  e.lyr=mkEl('text',{x:x,y:204,class:'ink lyr'},g);
+  e.lyr=mkEl('text',{x:x,y:232,class:'ink lyr'},g);
   e.lyr.textContent=e.l;
  });
  syncDisplayOptions();
