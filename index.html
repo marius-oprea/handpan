@@ -52,6 +52,7 @@ select:disabled,input:disabled{cursor:not-allowed;opacity:.5}
 label:has(input:disabled){cursor:not-allowed;opacity:.5}
 button.active-mode{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 button.active-mode:disabled{opacity:1;cursor:default;border-style:solid}
+.top-card.floating{position:sticky;top:max(6px,env(safe-area-inset-top,0px));z-index:50;box-shadow:0 4px 16px rgba(0,0,0,.18)}
 .draft-badge{font-size:.8rem;color:var(--acc);border:1px dashed var(--acc);border-radius:8px;padding:3px 8px}
 
 @keyframes pulse{to{stroke-width:7}}
@@ -164,13 +165,14 @@ code{background:var(--bg);padding:1px 4px;border-radius:4px}
 <h1>Handpan Player</h1>
 <p class="sub">D Kurd, 9 notes. Follow the falling notes, or tap the pads yourself.</p>
 
-<div class="card">
+<div class="card top-card floating" id="topCard">
   <div class="controls">
     <label>Song <select id="song"><option value="haenschen">Hänschen klein</option><option value="bruder">Bruder Jakob</option></select></label><span id="draftBadge" class="draft-badge hidden">✎ Previewing an unsaved draft from the editor. It is not in the song list until you press “Save to my songs”.</span>
     <button class="main" id="play">▶ Play</button>
     <button id="restart">Restart</button>
     <label>Tuning <select id="tuning"><option value="432" selected>432Hz</option><option value="440">440Hz</option></select></label>
     <label>Tempo <input type="range" id="bpm" min="40" max="140" value="70"> <span id="bpmv">70</span></label>
+    <label><input type="checkbox" id="floatTop" checked> Float this section on top while scrolling</label>
   </div>
   <div id="status">Press Play for a 4-beat count-in.</div>
 </div>
@@ -725,6 +727,7 @@ function buildScore(){
  syncDisplayOptions();
 }
 lefty.onchange=()=>loadSong($('song').value);
+$('floatTop').onchange=e=>$('topCard').classList.toggle('floating',e.target.checked);
 function loadSong(k){stop();document.querySelectorAll('.blk').forEach(b=>b.remove());sheet.innerHTML='';
  cur=k;const S=getSong(k);TS=S.time;BAR=TS[0]*4/TS[1];COUNT=Math.ceil(BAR);$('song').value=k;syncDraftUI();$('ts').value=TS[0]+'/'+TS[1];
  if(S.bpm){bpm=S.bpm;$('bpm').value=bpm;$('bpmv').textContent=bpm;edTempo.value=bpm;edTempoValue.textContent=bpm+' BPM'}
