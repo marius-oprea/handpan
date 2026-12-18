@@ -197,6 +197,7 @@ code{background:var(--bg);padding:1px 4px;border-radius:4px}
   <div class="sec-body">
     <div class="controls">
 	  <label>Clef<select id="clef"><option value="8vb" selected>Treble Clef 8va Bassa</option><option value="treble">Treble Clef</option></select></label>
+      <label><input type="checkbox" id="trebleStaff" checked> Treble clef staff</label>
       <label><input type="checkbox" id="handStaff" checked> L/R hand staff</label>
       <label id="numNotesLabel"><input type="checkbox" id="numNotes" checked> Note numbers (0–8)</label>
       <label><input type="checkbox" id="staffColors" checked> Staff colors</label>
@@ -304,7 +305,7 @@ const SONGS={haenschen:RAW,bruder:[['C4',1,'Bru'],['D4',1,'der'],['E4',1,'Ja'],[
 let EV=[],PLAY_EV=[],END=0,COUNT=4,BAR=4,TS=[4,4],cur='haenschen';const PPB=60,HIT=224;
 
 const $=id=>document.getElementById(id);
-const lanes=$('lanes'),pan=$('pan'),monoPads=$('monoPads'),handStaff=$('handStaff'),numNotes=$('numNotes'),staffColors=$('staffColors'),pageStaffMode=$('pageStaffMode'),showNextPad=$('showNextPad'),clefSel=$('clef'),tuningSel=$('tuning');
+const lanes=$('lanes'),pan=$('pan'),monoPads=$('monoPads'),handStaff=$('handStaff'),trebleStaff=$('trebleStaff'),numNotes=$('numNotes'),staffColors=$('staffColors'),pageStaffMode=$('pageStaffMode'),showNextPad=$('showNextPad'),clefSel=$('clef'),tuningSel=$('tuning');
 const edFullStaff=$('edFullStaff'),edStaffColors=$('edStaffColors'),edStaffWrap=$('edStaffWrap'),editorStaff=$('editorStaff'),editorBox=$('editorBox');
 const micRecordMode=$('micRecordMode'),recordBtn=$('recordScore'),stopRecordBtn=$('stopRecord');
 const recordStatus=$('recordStatus'),recordMeter=$('recordMeter'),recordMeterFill=$('recordMeterFill');
@@ -574,15 +575,15 @@ let PPBH=58;
 const score=$('score'),lefty=$('lefty');
 function mkEl(tag,a,p){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
 const cp=mkEl('clipPath',{id:'sc'},mkEl('defs',{},score));const cpRect=mkEl('rect',{x:74,y:-24,width:SW-74,height:260},cp);
-[36,46,56,66,76].forEach(y=>mkEl('line',{x1:6,x2:SW-6,y1:y,y2:y,class:'stf'},score));
+[36,46,56,66,76].forEach(y=>mkEl('line',{x1:6,x2:SW-6,y1:y,y2:y,class:'stf treble-part'},score));
 const tempoMarkEl=mkEl('text',{x:80,y:2,class:'tempo-mark'},score);
 tempoMarkEl.textContent=tempoMarkingText(bpm);
 const handStaffGroup=mkEl('g',{class:'hand-row'},score);
 [163,196].forEach((y,i)=>{mkEl('line',{x1:6,x2:SW-6,y1:y,y2:y,class:'stf'},handStaffGroup);mkEl('text',{x:36,y:y,class:'ink rowl'},handStaffGroup).textContent=i?'L':'R'});
-mkEl('path',{d:'M18 76 C18 83 27 83 26 74 L29 18 C30 6 40 4 38 14 C36 26 20 33 20 46 C20 59 38 59 38 47 C38 37 26 37 25 46 C24 52 31 55 33 49',class:'clef',transform:'translate(0 16)'},score);
+mkEl('path',{d:'M18 76 C18 83 27 83 26 74 L29 18 C30 6 40 4 38 14 C36 26 20 33 20 46 C20 59 38 59 38 47 C38 37 26 37 25 46 C24 52 31 55 33 49',class:'clef treble-part',transform:'translate(0 16)'},score);
 const octave8Label=mkEl('text',{x:28,y:105,class:'ink octave8'},score);
 octave8Label.textContent='8';
-const tsT=['4','4'].map((n,i)=>{const e=mkEl('text',{x:60,y:i?76:56,class:'ink ts'},score);e.textContent=n;return e});
+const tsT=['4','4'].map((n,i)=>{const e=mkEl('text',{x:60,y:i?76:56,class:'ink ts treble-part'},score);e.textContent=n;return e});
 const gm=mkEl('g',{},mkEl('g',{'clip-path':'url(#sc)'},score));
 const phLine=mkEl('line',{x1:PX,x2:PX,y1:8,y2:224,class:'ph'},score);
 
@@ -660,17 +661,23 @@ function drawRestGlyph(g,x,d,c){
 }
 function syncDisplayOptions(){
  const showHand=handStaff.checked;
+ const showTreble=trebleStaff.checked;
  const is8vb=clefSel.value==='8vb';
  const useColors=staffColors.checked;
  score.classList.toggle('mono-colors',!useColors);
  editorStaff.classList.toggle('mono-colors',!edStaffColors.checked);
- octave8Label.classList.toggle('hidden',!is8vb);
+ octave8Label.classList.toggle('hidden',!is8vb||!showTreble);
+ score.querySelectorAll('.treble-part').forEach(el=>el.classList.toggle('hidden',!showTreble));
+ score.querySelectorAll('.bar-alt').forEach(el=>el.classList.toggle('hidden',showTreble||!showHand));
  handStaffGroup.classList.toggle('hidden',!showHand);
  $('numNotesLabel').classList.toggle('hidden',!showHand);
  const h=showHand?242:110;
- score.setAttribute('viewBox','0 -10 '+SW+' '+(h+10));
+ const vTop=showTreble?-10:116;
+ score.setAttribute('viewBox','0 '+vTop+' '+SW+' '+(h-vTop));
+ tempoMarkEl.setAttribute('y',showTreble?'2':'127');
  cpRect.setAttribute('height',String(h+48));
  phLine.setAttribute('y2',String(h-2));
+ phLine.setAttribute('y1',showTreble?'8':'122');
  tempoMarkEl.textContent=tempoMarkingText(bpm);
  nameSpans.forEach((sp,i)=>{sp.textContent=noteLabel(i)});
  PLAY_EV.forEach(e=>{
@@ -695,7 +702,8 @@ function syncDisplayOptions(){
  }
  render();
 }
-handStaff.onchange=syncDisplayOptions;
+handStaff.onchange=()=>{if(!handStaff.checked&&!trebleStaff.checked)trebleStaff.checked=true;syncDisplayOptions()};
+trebleStaff.onchange=()=>{if(!trebleStaff.checked&&!handStaff.checked)handStaff.checked=true;syncDisplayOptions()};
 numNotes.onchange=syncDisplayOptions;
 staffColors.onchange=syncDisplayOptions;
 edStaffColors.onchange=syncDisplayOptions;
@@ -711,14 +719,17 @@ function buildScore(){
  PLAY_EV.forEach(e=>{e.h=e.hand||(pv==='R'?'L':'R');pv=e.h});
  for(let b=0,m=1;b<END-1e-6;b+=BAR,m++){
   const bx=b*PPBH-16;
-  mkEl('line',{x1:bx,x2:bx,y1:36,y2:76,class:'stf'},gm);
-  mkEl('text',{x:bx-10,y:18,class:'bar-num'},gm).textContent=String(m);
+  mkEl('line',{x1:bx,x2:bx,y1:36,y2:76,class:'stf treble-part'},gm);
+  mkEl('text',{x:bx-10,y:18,class:'bar-num treble-part'},gm).textContent=String(m);
+  mkEl('line',{x1:bx,x2:bx,y1:163,y2:196,class:'stf bar-alt'},gm);
+  mkEl('text',{x:bx-10,y:146,class:'bar-num bar-alt'},gm).textContent=String(m);
  }
- mkEl('line',{x1:END*PPBH-16,x2:END*PPBH-16,y1:36,y2:76,class:'stf',style:'stroke-width:3'},gm);
+ mkEl('line',{x1:END*PPBH-16,x2:END*PPBH-16,y1:36,y2:76,class:'stf treble-part',style:'stroke-width:3'},gm);
+ mkEl('line',{x1:END*PPBH-16,x2:END*PPBH-16,y1:163,y2:196,class:'stf bar-alt',style:'stroke-width:3'},gm);
  EV.forEach(e=>{
   const x=e.s*PPBH,g=mkEl('g',{class:'n'},gm);e.g=g;
   if(e.isRest){
-   const rg=mkEl('g',{transform:'translate(0 16)'},g);drawRestGlyph(rg,x,e.d,'hsl(25 18% 52%)');
+   const rg=mkEl('g',{transform:'translate(0 16)',class:'treble-part'},g);drawRestGlyph(rg,x,e.d,'hsl(25 18% 52%)');
    if(e.l){e.lyr=mkEl('text',{x:x,y:232,class:'ink lyr'},g);e.lyr.textContent=e.l}
    return;
   }
@@ -738,6 +749,9 @@ function buildScore(){
   setNoteText(e.tabl,e.n);
   e.lyr=mkEl('text',{x:x,y:232,class:'ink lyr'},g);
   e.lyr.textContent=e.l;
+  const tg=mkEl('g',{class:'treble-part'});
+  [...g.children].forEach(ch=>{if(ch!==hm&&ch!==e.lyr)tg.appendChild(ch)});
+  g.insertBefore(tg,g.firstChild);
  });
  syncDisplayOptions();
 }
